@@ -1,6 +1,6 @@
 <div align="center">
 
-# AI-IAM
+# AI IAM
 
 **Enterprise Identity, RBAC & Gateway Governance for Humans and AI Agents**
 
@@ -158,3 +158,14 @@ AI-IAM/
 - **Configuration & Operations**: [`docs/configuration.md`](docs/configuration.md) · [`gateway/README.md`](gateway/README.md) · [`gateway/DEPLOY.md`](gateway/DEPLOY.md)
 - **Security & Releases**: [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - **License**: Released under the [MIT License](LICENSE).
+
+<div align="center">
+
+# HuiZhi AI Lab
+汇智 AI 创新部
+
+**A small AI team in China, focused on vertical AI applications that work for everyone.**
+
+我们是来自中国的 AI 应用小团队——专注让垂直领域 AI 应用发挥作用，普惠每一个人。
+
+</div>
