@@ -27,6 +27,7 @@ All notable changes to this project will be documented in this file.
 
 - Fixed unchecked Mockito generic varargs compiler warnings in [`PermissionGroupAdminServiceTest.java`](src/test/java/com/iam/service/PermissionGroupAdminServiceTest.java) by chaining `.thenReturn(...)` calls.
 - Fixed APISIX Admin API port typo (`9181` -> `9180`) in [`gateway/DEPLOY.md`](gateway/DEPLOY.md) to match [`gateway/docker-compose.yml`](gateway/docker-compose.yml) and [`gateway/.env.example`](gateway/.env.example).
+- Fixed unquoted `IAM_VERIFICATION_MAIL_SUBJECT` value in [`.env.example`](.env.example) for POSIX shell sourcing and stabilized PostgreSQL integration assertions in [`InternalOrgQueryIT.java`](src/test/java/com/iam/integration/InternalOrgQueryIT.java) and [`RefreshTokenScopesIT.java`](src/test/java/com/iam/integration/RefreshTokenScopesIT.java).
 
 ## [0.1.0] - 2026-04-01
 

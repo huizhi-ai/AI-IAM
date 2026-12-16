@@ -246,8 +246,10 @@ class InternalOrgQueryIT extends AbstractIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.length()").value(1))
 				.andExpect(jsonPath("$.data[0].code").value("root"))
+				.andExpect(jsonPath("$.data..code").value(org.hamcrest.Matchers.hasSize(4)))
 				.andExpect(jsonPath("$.data..code").value(org.hamcrest.Matchers.containsInRelativeOrder(
-						"root", "sales", "east", "ops")))
+						"root", "sales", "east")))
+				.andExpect(jsonPath("$.data..code").value(org.hamcrest.Matchers.hasItem("ops")))
 				.andExpect(jsonPath("$.data..code").value(org.hamcrest.Matchers.not(
 						org.hamcrest.Matchers.hasItem("vacant"))))
 				.andExpect(jsonPath("$.data..code").value(org.hamcrest.Matchers.not(

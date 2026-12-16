@@ -23,6 +23,7 @@ regexes = [
   '''sk-mock''',
   '''poc-internal-key''',
   '''local-internal-key''',
+  '''mcp-internal-secret-123''',
   '''sk_live_(123|abc|ab12|disabled_test|\.\.\.)''',
   '''iam-dev-jwt-secret''',
   '''iam-local-hs256-secret''',

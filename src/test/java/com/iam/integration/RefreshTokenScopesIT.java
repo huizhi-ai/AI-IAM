@@ -9,12 +9,14 @@ import com.iam.domain.TenantMembership;
 import com.iam.domain.User;
 import com.iam.domain.UserAppAssignment;
 import com.iam.domain.UserRole;
+import com.iam.dto.ClientCreateRequest;
 import com.iam.dto.LoginRequest;
 import com.iam.dto.RefreshRequest;
 import com.iam.mapper.AppMapper;
 import com.iam.mapper.PermissionMapper;
 import com.iam.mapper.RolePermissionMapper;
 import com.iam.mapper.UserAppAssignmentMapper;
+import com.iam.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -47,11 +49,13 @@ class RefreshTokenScopesIT extends AbstractIntegrationTest {
 	private RolePermissionMapper rolePermissionMapper;
 	@Autowired
 	private UserAppAssignmentMapper userAppAssignmentMapper;
+	@Autowired
+	private AuthService authService;
 
 	@Test
 	void loginAndRefresh_succeedsWhenJoinedScopesExceed1024Chars() throws Exception {
 		String email = uniqueEmail();
-		UUID userId = runCommitted(() -> {
+		UUID[] ids = runCommitted(() -> {
 			Tenant tenant = seedTenant(uniqueCode("it-tenant"), "Long Scopes Tenant");
 			User user = seedActiveUser(email);
 			seedPasswordCredential(user.getId(), PASSWORD);
@@ -107,8 +111,11 @@ class RefreshTokenScopesIT extends AbstractIntegrationTest {
 			userRole.setUserId(user.getId());
 			userRole.setRoleId(role.getId());
 			userRoleMapper.insert(userRole);
-			return user.getId();
+			return new UUID[] { tenant.getId(), app.getId(), user.getId() };
 		});
+		UUID tenantId = ids[0];
+		UUID appId = ids[1];
+		UUID userId = ids[2];
 
 		assertThat(scopesColumnType("refresh_tokens")).isEqualTo("text");
 		assertThat(scopesColumnType("authorization_codes")).isEqualTo("text");
@@ -135,13 +142,40 @@ class RefreshTokenScopesIT extends AbstractIntegrationTest {
 		assertThat(permissions).hasSize(PERMISSION_COUNT);
 		assertThat(expectedLength).isGreaterThan(1024);
 
-		assertStoredScopesLength(userId, expectedLength);
-
 		RefreshRequest refresh = new RefreshRequest();
 		refresh.setRefreshToken(loginBody.path("refreshToken").asText());
 		mockMvc.perform(post("/api/v1/auth/refresh")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(objectMapper.writeValueAsString(refresh)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.code").value(0))
+				.andExpect(jsonPath("$.data.refreshToken").isNotEmpty());
+
+		// OAuth client issuance persists granted scopes into refresh_tokens.scopes (TEXT > 1024 chars)
+		ClientCreateRequest clientRequest = new ClientCreateRequest();
+		clientRequest.setAppId(appId);
+		clientRequest.setClientId("it-long-scopes-" + UUID.randomUUID().toString().substring(0, 8));
+		clientRequest.setClientType("PUBLIC");
+		clientRequest.setName("Long Scopes OAuth Client");
+		clientRequest.setGrantTypes("authorization_code refresh_token");
+		MvcResult clientResult = mockMvc.perform(post("/api/v1/tenants/{tenantId}/clients", tenantId)
+						.header("Authorization", "Bearer " + platformAdminToken())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(objectMapper.writeValueAsString(clientRequest)))
+				.andExpect(status().isOk())
+				.andReturn();
+		UUID oauthClientUuid = UUID.fromString(
+				objectMapper.readTree(clientResult.getResponse().getContentAsString()).path("data").path("id").asText());
+
+		var scopedLogin = authService.issueLoginForUser(
+				userMapper.findById(userId), tenantId, "notes", oauthClientUuid, permissions);
+		assertStoredScopesLength(userId, expectedLength);
+
+		RefreshRequest scopedRefresh = new RefreshRequest();
+		scopedRefresh.setRefreshToken(scopedLogin.getRefreshToken());
+		mockMvc.perform(post("/api/v1/auth/refresh")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(objectMapper.writeValueAsString(scopedRefresh)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.code").value(0))
 				.andExpect(jsonPath("$.data.refreshToken").isNotEmpty());

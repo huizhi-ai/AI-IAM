@@ -38,6 +38,12 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
+      - name: Warm Maven wrapper cache
+        if: matrix.language == 'java-kotlin'
+        run: |
+          chmod +x mvnw mcp-gateway/mvnw
+          ./mvnw --version
+          (cd mcp-gateway && ./mvnw --version)
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
@@ -46,7 +52,6 @@ jobs:
       - name: Compile Java modules
         if: matrix.language == 'java-kotlin'
         run: |
-          chmod +x mvnw mcp-gateway/mvnw
           ./mvnw -B compile
           (cd mcp-gateway && ./mvnw -B compile)
       - name: Perform CodeQL Analysis
