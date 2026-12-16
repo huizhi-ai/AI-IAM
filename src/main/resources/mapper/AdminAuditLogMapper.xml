@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.AdminAuditLogMapper">
+
+	<insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+		INSERT INTO admin_audit_logs (
+			username, user_id, target_table, target_table_id, action, ip,
+			before_snapshot, after_snapshot, diff, created_at
+		) VALUES (
+			#{username},
+			#{userId},
+			#{targetTable},
+			#{targetTableId},
+			#{action},
+			#{ip},
+			CAST(#{beforeSnapshot} AS jsonb),
+			CAST(#{afterSnapshot} AS jsonb),
+			CAST(#{diff} AS jsonb),
+			COALESCE(#{createdAt}, NOW())
+		)
+	</insert>
+
+	<sql id="recentFilters">
+		<where>
+			<if test="targetTable != null and targetTable != ''">
+				AND target_table = #{targetTable}
+			</if>
+			<if test="action != null and action != ''">
+				AND action = #{action}
+			</if>
+			<if test="username != null and username != ''">
+				AND username ILIKE '%' || #{username} || '%'
+			</if>
+		</where>
+	</sql>
+
+	<select id="findRecent" resultType="com.iam.domain.AdminAuditLog">
+		SELECT id,
+			   username,
+			   user_id,
+			   target_table,
+			   target_table_id,
+			   action,
+			   ip,
+			   before_snapshot::text AS before_snapshot,
+			   after_snapshot::text AS after_snapshot,
+			   diff::text AS diff,
+			   created_at
+		FROM admin_audit_logs
+		<include refid="recentFilters"/>
+		ORDER BY created_at DESC, id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countRecent" resultType="long">
+		SELECT COUNT(*)
+		FROM admin_audit_logs
+		<include refid="recentFilters"/>
+	</select>
+</mapper>

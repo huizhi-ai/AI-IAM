@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.OrgUnitMapper">
+
+	<select id="findById" resultType="com.iam.domain.OrgUnit">
+		SELECT id, tenant_id, parent_id, code, name, path, depth, sort_order,
+			   leader_user_id, ding_dept_id, status, created_at, updated_at
+		FROM org_units
+		WHERE id = #{id}
+	</select>
+
+	<select id="findByTenantIdAndCode" resultType="com.iam.domain.OrgUnit">
+		SELECT id, tenant_id, parent_id, code, name, path, depth, sort_order,
+			   leader_user_id, ding_dept_id, status, created_at, updated_at
+		FROM org_units
+		WHERE tenant_id = #{tenantId}
+		  AND code = #{code}
+	</select>
+
+	<select id="findByTenantId" resultType="com.iam.domain.OrgUnit">
+		SELECT id, tenant_id, parent_id, code, name, path, depth, sort_order,
+			   leader_user_id, ding_dept_id, status, created_at, updated_at
+		FROM org_units
+		WHERE tenant_id = #{tenantId}
+		ORDER BY path, sort_order
+	</select>
+
+	<select id="findByDingDeptId" resultType="com.iam.domain.OrgUnit">
+		SELECT id, tenant_id, parent_id, code, name, path, depth, sort_order,
+			   leader_user_id, ding_dept_id, status, created_at, updated_at
+		FROM org_units
+		WHERE ding_dept_id = #{dingDeptId}
+	</select>
+
+	<select id="findByPathLike" resultType="com.iam.domain.OrgUnit">
+		SELECT id, tenant_id, parent_id, code, name, path, depth, sort_order,
+			   leader_user_id, ding_dept_id, status, created_at, updated_at
+		FROM org_units
+		WHERE tenant_id = #{tenantId}
+		  AND path LIKE #{pathPattern} ESCAPE '\'
+		ORDER BY path
+	</select>
+
+	<!-- 子树平移：前缀 oldPath 换成 newPath（按字符数截取，兼容中文编码），depth 统一偏移 -->
+	<update id="rebasePathPrefix">
+		UPDATE org_units
+		SET path = #{newPath} || substr(path, char_length(#{oldPath}) + 1),
+			depth = depth + #{depthDelta},
+			updated_at = NOW()
+		WHERE tenant_id = #{tenantId}
+		  AND path LIKE #{pathPattern} ESCAPE '\'
+	</update>
+
+	<insert id="insert">
+		INSERT INTO org_units (
+			id, tenant_id, parent_id, code, name, path, depth, sort_order,
+			leader_user_id, ding_dept_id, status, created_at, updated_at
+		) VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{tenantId},
+			#{parentId},
+			#{code},
+			#{name},
+			#{path},
+			COALESCE(#{depth}, 0),
+			COALESCE(#{sortOrder}, 0),
+			#{leaderUserId},
+			#{dingDeptId},
+			COALESCE(#{status}, 'ACTIVE'),
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<update id="update">
+		UPDATE org_units
+		SET parent_id = #{parentId},
+			code = #{code},
+			name = #{name},
+			path = #{path},
+			depth = #{depth},
+			sort_order = #{sortOrder},
+			leader_user_id = #{leaderUserId},
+			status = #{status},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<!-- 通用 update 不写 ding_dept_id（管理台编辑不会清掉钉钉关联）；关联只由钉钉同步通过此语句写入 -->
+	<update id="updateDingDeptId">
+		UPDATE org_units
+		SET ding_dept_id = #{dingDeptId},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<update id="updateLeaderUserId">
+		UPDATE org_units
+		SET leader_user_id = #{leaderUserId},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<update id="updateStatus">
+		UPDATE org_units
+		SET status = #{status},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+</mapper>

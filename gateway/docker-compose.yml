@@ -1,0 +1,123 @@
+services:
+  etcd:
+    image: bitnamilegacy/etcd:3.5.16
+    container_name: demo-etcd
+    restart: unless-stopped
+    environment:
+      ALLOW_NONE_AUTHENTICATION: "yes"
+      ETCD_ADVERTISE_CLIENT_URLS: http://etcd:2379
+    volumes:
+      - etcd_data:/bitnami/etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  apisix:
+    image: apache/apisix:3.11.0-debian
+    container_name: demo-apisix
+    restart: unless-stopped
+    depends_on:
+      etcd:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      IAM_INTERNAL_API_KEY: ${IAM_INTERNAL_API_KEY:-}
+      IAM_INTERNAL_KEY_GATEWAY: ${IAM_INTERNAL_KEY_GATEWAY:-}
+      APISIX_ADMIN_KEY: ${APISIX_ADMIN_KEY:-changeme-apisix-admin}
+    volumes:
+      - ./apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+    ports:
+      - "${APISIX_HTTP_PORT:-4000}:4000"
+      - "127.0.0.1:${APISIX_ADMIN_PORT:-9180}:9180"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/4000"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  apisix-init:
+    image: curlimages/curl:8.11.1
+    container_name: demo-apisix-init
+    depends_on:
+      apisix:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      APISIX_ADMIN: http://apisix:9180
+      APISIX_ADMIN_KEY: ${APISIX_ADMIN_KEY:-changeme-apisix-admin}
+      IAM_INTERNAL_API_KEY: ${IAM_INTERNAL_API_KEY:-}
+      IAM_INTERNAL_KEY_GATEWAY: ${IAM_INTERNAL_KEY_GATEWAY:-}
+      IAM_FORWARD_AUTH: ${IAM_FORWARD_AUTH:-http://host.docker.internal:8010/api/v1/internal/forward-auth}
+      IAM_UPSTREAM: ${IAM_UPSTREAM:-http://host.docker.internal:8010}
+      LITELLM_UPSTREAM: ${LITELLM_UPSTREAM:-http://litellm:4000}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-litellm-local}
+      MCP_UPSTREAM: ${MCP_UPSTREAM:-http://host.docker.internal:8092}
+      DIFY_UPSTREAM: ${DIFY_UPSTREAM:-http://host.docker.internal:8091}
+      DEMO_UPSTREAM: ${DEMO_UPSTREAM:-http://host.docker.internal:8080}
+      DIFY_API_KEY: ${DIFY_API_KEY:-}
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-*}
+      RATE_LIMIT_POLICY: ${RATE_LIMIT_POLICY:-local}
+      RATE_LIMIT_REDIS_HOST: ${RATE_LIMIT_REDIS_HOST:-}
+      RATE_LIMIT_REDIS_PORT: ${RATE_LIMIT_REDIS_PORT:-6379}
+      RATE_LIMIT_REDIS_PASSWORD: ${RATE_LIMIT_REDIS_PASSWORD:-}
+      CHAT_LIMIT_COUNT: ${CHAT_LIMIT_COUNT:-300}
+      CHAT_LIMIT_WINDOW: ${CHAT_LIMIT_WINDOW:-60}
+      WORKFLOW_LIMIT_COUNT: ${WORKFLOW_LIMIT_COUNT:-30}
+      WORKFLOW_LIMIT_WINDOW: ${WORKFLOW_LIMIT_WINDOW:-60}
+      MCP_LIMIT_COUNT: ${MCP_LIMIT_COUNT:-120}
+      MCP_LIMIT_WINDOW: ${MCP_LIMIT_WINDOW:-60}
+      AUTH_LIMIT_COUNT: ${AUTH_LIMIT_COUNT:-30}
+      AUTH_LIMIT_WINDOW: ${AUTH_LIMIT_WINDOW:-60}
+    volumes:
+      - ./scripts/init-routes.sh:/init-routes.sh:ro
+    entrypoint: ["sh", "/init-routes.sh"]
+    restart: "no"
+
+  dashboard:
+    image: apache/apisix-dashboard:3.0.1-alpine
+    container_name: demo-apisix-dashboard
+    profiles: ["dashboard"]
+    restart: unless-stopped
+    depends_on:
+      etcd:
+        condition: service_healthy
+    volumes:
+      - ./dashboard/conf.yaml:/usr/local/apisix-dashboard/conf/conf.yaml:ro
+    ports:
+      - "127.0.0.1:${APISIX_DASHBOARD_PORT:-4002}:9000"
+    environment:
+      TZ: Asia/Shanghai
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    container_name: demo-litellm
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-litellm-local}
+      LITELLM_DATABASE_URL: ${LITELLM_DATABASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AZURE_API_KEY: ${AZURE_API_KEY:-}
+      AZURE_API_BASE: ${AZURE_API_BASE:-}
+      AZURE_API_VERSION: ${AZURE_API_VERSION:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        if [ -n "$${LITELLM_DATABASE_URL:-}" ]; then export DATABASE_URL="$${LITELLM_DATABASE_URL}"; fi
+        exec litellm --config /app/config.yaml --port 4000 --num_workers 1
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    expose:
+      - "4000"
+    ports:
+      - "127.0.0.1:${LITELLM_PORT:-4001}:4000"
+
+volumes:
+  etcd_data:

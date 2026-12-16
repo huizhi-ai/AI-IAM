@@ -1,0 +1,57 @@
+# 本机用刚打的镜像跑 IAM，并加入 APISIX 所在网络，方便网关用 http://iam:8010。
+# 项目名写死为 iam-local，避免和别的 compose 项目重名。
+name: iam-local
+
+# 先 ./scripts/build.sh，再：
+#   cp docker/env.local.example docker/.env
+#   docker compose -f docker/docker-compose-local.yml --pull never up -d
+#
+# gateway/.env 对应：
+#   IAM_UPSTREAM=http://iam:8010
+#   IAM_FORWARD_AUTH=http://iam:8010/api/v1/internal/forward-auth
+#   DEMO_UPSTREAM=http://host.docker.internal:8080
+
+services:
+  app:
+    image: iam-app:latest
+    container_name: iam
+    restart: unless-stopped
+    env_file:
+      - .env
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      JAVA_TOOL_OPTIONS: >
+        -Xms128m
+        -Xmx512m
+        -XX:MaxMetaspaceSize=192m
+        -XX:MaxDirectMemorySize=128m
+        -XX:+UseParallelGC
+        -XX:+HeapDumpOnOutOfMemoryError
+        -XX:+ExitOnOutOfMemoryError
+        -XX:HeapDumpPath=/var/log/oom.hprof
+        -Xlog:gc*:file=/var/log/gc/gc-%t.log:time,uptime,level,tags:filecount=5,filesize=20M
+        -Dfile.encoding=UTF-8
+        -Dsun.stdout.encoding=UTF-8
+        -Dsun.stderr.encoding=UTF-8
+      LOG_PATH: /var/log/iam
+    ports:
+      - "8010:8010"
+    volumes:
+      - iam_app_logs:/var/log/
+    networks:
+      - default
+      - gateway
+
+networks:
+  gateway:
+    name: gateway_default
+    external: true
+
+volumes:
+  iam_app_logs:

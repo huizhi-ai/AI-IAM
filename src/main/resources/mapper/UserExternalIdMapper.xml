@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.UserExternalIdMapper">
+
+	<sql id="cols">
+		user_id, tenant_id, system, external_id, created_at, updated_at
+	</sql>
+
+	<select id="find" resultType="com.iam.domain.UserExternalId">
+		SELECT <include refid="cols"/>
+		FROM user_external_ids
+		WHERE tenant_id = #{tenantId} AND system = #{system} AND external_id = #{externalId}
+	</select>
+
+	<select id="findByUser" resultType="com.iam.domain.UserExternalId">
+		SELECT <include refid="cols"/>
+		FROM user_external_ids
+		WHERE user_id = #{userId} AND tenant_id = #{tenantId} AND system = #{system}
+	</select>
+
+	<select id="findByUserId" resultType="com.iam.domain.UserExternalId">
+		SELECT <include refid="cols"/>
+		FROM user_external_ids
+		WHERE user_id = #{userId}
+		ORDER BY system
+	</select>
+
+	<select id="findByTenantIdAndSystemAndUserIds" resultType="com.iam.domain.UserExternalId">
+		SELECT <include refid="cols"/>
+		FROM user_external_ids
+		WHERE tenant_id = #{tenantId}
+		  AND system = #{system}
+		  AND user_id IN
+		<foreach collection="userIds" item="id" open="(" separator="," close=")">
+			#{id}
+		</foreach>
+	</select>
+
+	<insert id="insert">
+		INSERT INTO user_external_ids (user_id, tenant_id, system, external_id, created_at, updated_at)
+		VALUES (#{userId}, #{tenantId}, #{system}, #{externalId}, COALESCE(#{createdAt}, NOW()), COALESCE(#{updatedAt}, NOW()))
+	</insert>
+
+	<update id="updateExternalId">
+		UPDATE user_external_ids
+		SET external_id = #{externalId}, updated_at = NOW()
+		WHERE user_id = #{userId} AND tenant_id = #{tenantId} AND system = #{system}
+	</update>
+
+	<delete id="delete">
+		DELETE FROM user_external_ids
+		WHERE user_id = #{userId} AND tenant_id = #{tenantId} AND system = #{system}
+	</delete>
+</mapper>

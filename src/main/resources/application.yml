@@ -1,0 +1,180 @@
+server:
+  port: ${SERVER_PORT:8010}
+
+spring:
+  application:
+    name: ${SPRING_APPLICATION_NAME:iam}
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  datasource:
+    # Prefer SPRING_DATASOURCE_* (Spring Boot / docker). Do not use DATABASE_URL here.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:15432/iam}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: "${SPRING_DATASOURCE_PASSWORD:}"
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    locations: ${FLYWAY_LOCATIONS:classpath:db/migration}
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:true}
+  mail:
+    host: ${MAIL_HOST:smtp.example.com}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: ${MAIL_SMTP_SSL_ENABLE:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS_ENABLE:false}
+            required: ${MAIL_SMTP_STARTTLS_REQUIRED:false}
+
+iam:
+  # Comma-separated, e.g. a@example.com,b@example.com
+  platform-admin-emails: ${IAM_PLATFORM_ADMIN_EMAILS:}
+  jwt-secret: ${IAM_JWT_SECRET:iam-dev-jwt-secret-change-me-32bytes!!}
+  jwt-private-key-pem: ${IAM_JWT_PRIVATE_KEY_PEM:}
+  jwt-public-key-pem: ${IAM_JWT_PUBLIC_KEY_PEM:}
+  jwt-key-id: ${IAM_JWT_KEY_ID:iam-1}
+  jwt-previous-public-key-pem: ${IAM_JWT_PREVIOUS_PUBLIC_KEY_PEM:}
+  jwt-previous-key-id: ${IAM_JWT_PREVIOUS_KEY_ID:iam-0}
+  issuer: ${IAM_ISSUER:http://localhost:8010}
+  default-audience: ${IAM_DEFAULT_AUDIENCE:portal}
+  allowed-audiences: ${IAM_ALLOWED_AUDIENCES:portal,demo,ai,mcp}
+  access-token-expire-minutes: ${IAM_ACCESS_TOKEN_EXPIRE_MINUTES:30}
+  refresh-token-expire-days: ${IAM_REFRESH_TOKEN_EXPIRE_DAYS:14}
+  refresh-replay-grace-seconds: ${IAM_REFRESH_REPLAY_GRACE_SECONDS:15}
+  sso-state-ttl-minutes: ${IAM_SSO_STATE_TTL_MINUTES:10}
+  internal-api-key: ${IAM_INTERNAL_API_KEY:}
+  allow-legacy-internal-api-key: ${IAM_ALLOW_LEGACY_INTERNAL_API_KEY:true}
+  internal-scoped-keys:
+    gateway: ${IAM_INTERNAL_KEY_GATEWAY:}
+    mcp: ${IAM_INTERNAL_KEY_MCP:}
+    biz-read: ${IAM_INTERNAL_KEY_BIZ_READ:}
+    biz-write: ${IAM_INTERNAL_KEY_BIZ_WRITE:}
+  allow-insecure-internal-api: ${IAM_ALLOW_INSECURE_INTERNAL_API:false}
+  dev-admin-password: ${IAM_DEV_ADMIN_PASSWORD:}
+  cookie:
+    enabled: ${IAM_COOKIE_ENABLED:true}
+    name: ${IAM_COOKIE_NAME:iam_refresh_token}
+    path: ${IAM_COOKIE_PATH:/}
+    same-site: ${IAM_COOKIE_SAME_SITE:Lax}
+    secure: ${IAM_COOKIE_SECURE:false}
+    omit-refresh-token-in-body: ${IAM_COOKIE_OMIT_REFRESH_BODY:false}
+    allowed-origins: ${IAM_COOKIE_ALLOWED_ORIGINS:}
+  login-guard:
+    max-failed-attempts: ${IAM_LOGIN_MAX_FAILED_ATTEMPTS:5}
+    window-minutes: ${IAM_LOGIN_WINDOW_MINUTES:15}
+    lock-minutes: ${IAM_LOGIN_LOCK_MINUTES:15}
+    max-ip-failed-attempts: ${IAM_LOGIN_MAX_IP_FAILED_ATTEMPTS:50}
+    account-status-max-per-minute: ${IAM_ACCOUNT_STATUS_MAX_PER_MINUTE:20}
+    trusted-proxies: ${IAM_LOGIN_GUARD_TRUSTED_PROXIES:127.0.0.0/8,::1/128,172.16.0.0/12}
+  mcp-gateway:
+    base-url: ${IAM_MCP_GATEWAY_BASE_URL:}
+    internal-api-key: ${IAM_MCP_GATEWAY_INTERNAL_API_KEY:${IAM_INTERNAL_KEY_MCP:${IAM_INTERNAL_API_KEY:}}}
+    timeout-ms: ${IAM_MCP_GATEWAY_TIMEOUT_MS:5000}
+  # 非真人系统管理员（user_type=SYSTEM，只挂 platform.admin）。密码只在账号首次创建时读取，之后在管理台修改，重启不覆盖；
+  # 未设置密码且账号不存在时不创建（只打 WARN）。不要把真实密码写进本文件或仓库。
+  # 应用首次开通时默认授予的应用角色（逗号分隔），只在第一次开通时授予。不设置则只给 user。
+  # 示例：IAM_APP_DEFAULT_ROLES_DEMO=member
+  app-default-roles:
+    demo: ${IAM_APP_DEFAULT_ROLES_DEMO:}
+  # 测试用「删除用户」按钮（物理删除，审计保留）。默认关闭；UAT 设为 true，生产不要打开。只有平台超管能用。
+  user-hard-delete-enabled: ${IAM_USER_HARD_DELETE_ENABLED:false}
+  external-id-systems: ${IAM_EXTERNAL_ID_SYSTEMS:app-a}
+  external-id-internal-writable-systems: ${IAM_EXTERNAL_ID_INTERNAL_WRITABLE_SYSTEMS:app-a}
+  system-admin:
+    username: ${IAM_SYSTEM_ADMIN_USERNAME:iam-admin}
+    display-name: ${IAM_SYSTEM_ADMIN_DISPLAY_NAME:系统管理员}
+    email: ${IAM_SYSTEM_ADMIN_EMAIL:admin@example.com}
+    password: ${IAM_SYSTEM_ADMIN_PASSWORD:}
+  oauth:
+    portal-client-id: ${IAM_OAUTH_PORTAL_CLIENT_ID:portal-web}
+    portal-redirect-uris: ${IAM_OAUTH_PORTAL_REDIRECT_URIS:http://localhost:8011/oauth/callback}
+    ai-gateway-client-id: ${IAM_OAUTH_AI_GATEWAY_CLIENT_ID:ai-gateway}
+    ai-gateway-client-secret: ${IAM_OAUTH_AI_GATEWAY_CLIENT_SECRET:}
+    mcp-gateway-client-id: ${IAM_OAUTH_MCP_GATEWAY_CLIENT_ID:mcp-gateway}
+    mcp-gateway-client-secret: ${IAM_OAUTH_MCP_GATEWAY_CLIENT_SECRET:}
+    default-tenant-code: ${IAM_OAUTH_DEFAULT_TENANT_CODE:}
+    issue-refresh-on-gateway-exchange: ${IAM_OAUTH_ISSUE_REFRESH_ON_GATEWAY_EXCHANGE:false}
+  verification:
+    code-ttl-minutes: ${IAM_VERIFICATION_CODE_TTL_MINUTES:10}
+    resend-interval-seconds: ${IAM_VERIFICATION_RESEND_INTERVAL_SECONDS:60}
+    mail-subject: "${IAM_VERIFICATION_MAIL_SUBJECT:[IAM] Email verification code}"
+  fxiaoke:
+    enabled: ${IAM_FXIAOKE_SSO_ENABLED:false}
+    base-url: ${FXIAOKE_BASE_URL:https://open.fxiaoke.com}
+    app-id: ${FXIAOKE_APP_ID:}
+    app-secret: ${FXIAOKE_APP_SECRET:}
+    permanent-code: ${FXIAOKE_PERMANENT_CODE:}
+    public-base-url: ${IAM_FXIAOKE_PUBLIC_BASE_URL:}
+    redirect-path: ${IAM_FXIAOKE_REDIRECT_PATH:/sso/fxiaoke}
+    default-tenant-code: ${IAM_FXIAOKE_DEFAULT_TENANT_CODE:}
+    auto-provision: ${IAM_FXIAOKE_AUTO_PROVISION:true}
+    # 首登按邮箱（忽略大小写）绑定已有 ACTIVE 用户；与 auto-provision 无关（绑定不算开通）
+    link-existing-by-email: ${IAM_FXIAOKE_LINK_EXISTING_BY_EMAIL:false}
+    default-role-codes: ${IAM_FXIAOKE_DEFAULT_ROLE_CODES:}
+    default-app-codes: ${IAM_FXIAOKE_DEFAULT_APP_CODES:}
+  dingtalk:
+    enabled: ${IAM_DINGTALK_SSO_ENABLED:false}
+    authorize-base-url: ${DINGTALK_AUTHORIZE_BASE_URL:https://login.dingtalk.com}
+    api-base-url: ${DINGTALK_API_BASE_URL:https://api.dingtalk.com}
+    client-id: ${DINGTALK_CLIENT_ID:}
+    client-secret: ${DINGTALK_CLIENT_SECRET:}
+    public-base-url: ${IAM_DINGTALK_PUBLIC_BASE_URL:}
+    redirect-path: ${IAM_DINGTALK_REDIRECT_PATH:/api/v1/auth/sso/dingtalk/callback}
+    success-redirect-url: ${IAM_DINGTALK_SUCCESS_REDIRECT_URL:}
+    error-redirect-url: ${IAM_DINGTALK_ERROR_REDIRECT_URL:}
+    default-app: ${IAM_DINGTALK_DEFAULT_APP:demo}
+    # 组织架构同步：镜像写 dingtalk_* 表；正式表映射（org_units / user_org_memberships）单独开关，默认关闭。
+    # 无论开关如何都不新建 IAM 用户、不授予任何角色。
+    org-sync-enabled: ${IAM_DINGTALK_ORG_SYNC_ENABLED:false}
+    # 默认每周一 06:17，避开整点/半点的钉钉限流高峰；设为 "-" 关闭定时任务
+    org-sync-cron: ${IAM_DINGTALK_ORG_SYNC_CRON:0 17 6 * * MON}
+    org-sync-zone: ${IAM_DINGTALK_ORG_SYNC_ZONE:Asia/Shanghai}
+    org-sync-api-interval-ms: ${IAM_DINGTALK_ORG_SYNC_API_INTERVAL_MS:200}
+    # 单次钉钉调用被限流时的重试次数与初始等待（指数退避 1s、2s、4s）
+    org-sync-rate-limit-max-retries: ${IAM_DINGTALK_ORG_SYNC_RATE_LIMIT_MAX_RETRIES:3}
+    org-sync-rate-limit-backoff-ms: ${IAM_DINGTALK_ORG_SYNC_RATE_LIMIT_BACKOFF_MS:1000}
+    org-sync-user-page-size: ${IAM_DINGTALK_ORG_SYNC_USER_PAGE_SIZE:100}
+    org-sync-stale-running-minutes: ${IAM_DINGTALK_ORG_SYNC_STALE_RUNNING_MINUTES:120}
+    # 镜像同步成功后映射到正式表；会影响基于部门/负责人的数据范围，确认钉钉主管配置后再打开
+    org-sync-formal-mapping-enabled: ${IAM_DINGTALK_ORG_SYNC_FORMAL_MAPPING_ENABLED:false}
+    org-sync-formal-tenant-code: ${IAM_DINGTALK_ORG_SYNC_FORMAL_TENANT_CODE:demo}
+    # 管理台「钉钉组织架构同步」页手动触发时避开整点/半点前后 N 分钟（0=不限制）；不影响定时任务
+    org-sync-manual-quiet-minutes: ${IAM_DINGTALK_ORG_SYNC_MANUAL_QUIET_MINUTES:5}
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-handlers-package: com.iam.config
+  configuration:
+    map-underscore-to-camel-case: true
+  type-aliases-package: com.iam.domain
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  api-docs:
+    path: ${SPRINGDOC_API_DOCS_PATH:/v3/api-docs}
+  swagger-ui:
+    path: ${SPRINGDOC_SWAGGER_UI_PATH:/swagger-ui.html}
+
+logging:
+  charset:
+    console: ${LOG_CONSOLE_CHARSET:UTF-8}
+    file: UTF-8
+  level:
+    com.iam: ${LOG_LEVEL_APP:INFO}
+    mapper: ${LOG_MAPPER_LEVEL:INFO}
+    org.flywaydb: ${LOG_LEVEL_FLYWAY:INFO}
+    org.mybatis: ${LOG_LEVEL_MYBATIS:INFO}

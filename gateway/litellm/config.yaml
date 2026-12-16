@@ -1,0 +1,42 @@
+model_list:
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+  # 同模型第二部署：填了 AZURE_API_KEY / AZURE_API_BASE 后取消注释。
+  # 不要默认挂空 Azure，否则会先 401 再回落到 OpenAI。
+  # - model_name: gpt-4o-mini
+  #   litellm_params:
+  #     model: azure/gpt-4o-mini
+  #     api_key: os.environ/AZURE_API_KEY
+  #     api_base: os.environ/AZURE_API_BASE
+  #     api_version: os.environ/AZURE_API_VERSION
+  - model_name: qwen-plus
+    litellm_params:
+      model: dashscope/qwen-plus
+      api_key: os.environ/DASHSCOPE_API_KEY
+  - model_name: qwen-turbo
+    litellm_params:
+      model: dashscope/qwen-turbo
+      api_key: os.environ/DASHSCOPE_API_KEY
+
+# 用量头：x-litellm-customer-id=租户，x-litellm-end-user-id=用户。
+# 生产通过环境变量 LITELLM_DATABASE_URL 传入独立数据库即可持久化用量与预算；未配置时退回内存态。
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  store_model_in_db: false
+
+# 禁止默认 gpt-4o-mini → qwen-plus：工具调用 / JSON mode 会 silently 错。
+# 同厂降级：qwen-plus → qwen-turbo。gpt-4o-mini 靠同模型重试；有 Azure 时用同一 model_name 第二部署。
+litellm_settings:
+  drop_params: true
+  num_retries: 2
+  request_timeout: 60
+
+router_settings:
+  num_retries: 2
+  retry_after: 1
+  allowed_fails: 3
+  cooldown_time: 30
+  fallbacks:
+    - qwen-plus: ["qwen-turbo"]

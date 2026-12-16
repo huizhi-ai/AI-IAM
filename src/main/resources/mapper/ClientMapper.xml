@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.ClientMapper">
+
+	<select id="findById" resultType="com.iam.domain.Client">
+		SELECT id, tenant_id, app_id, client_id, client_secret_hash, client_type, name, description,
+			   grant_types, require_pkce, enabled, created_at, updated_at
+		FROM clients
+		WHERE id = #{id}
+	</select>
+
+	<select id="findByTenantIdAndClientId" resultType="com.iam.domain.Client">
+		SELECT id, tenant_id, app_id, client_id, client_secret_hash, client_type, name, description,
+			   grant_types, require_pkce, enabled, created_at, updated_at
+		FROM clients
+		WHERE tenant_id = #{tenantId}
+		  AND client_id = #{clientId}
+	</select>
+
+	<select id="findEnabledByClientId" resultType="com.iam.domain.Client">
+		SELECT id, tenant_id, app_id, client_id, client_secret_hash, client_type, name, description,
+			   grant_types, require_pkce, enabled, created_at, updated_at
+		FROM clients
+		WHERE client_id = #{clientId}
+		  AND enabled = TRUE
+		ORDER BY created_at
+		LIMIT 1
+	</select>
+
+	<select id="findByTenantId" resultType="com.iam.domain.Client">
+		SELECT id, tenant_id, app_id, client_id, client_secret_hash, client_type, name, description,
+			   grant_types, require_pkce, enabled, created_at, updated_at
+		FROM clients
+		WHERE tenant_id = #{tenantId}
+		ORDER BY created_at
+	</select>
+
+	<insert id="insert">
+		INSERT INTO clients (
+			id, tenant_id, app_id, client_id, client_secret_hash, client_type, name, description,
+			grant_types, require_pkce, enabled, created_at, updated_at
+		) VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{tenantId},
+			#{appId},
+			#{clientId},
+			#{clientSecretHash},
+			#{clientType},
+			#{name},
+			#{description},
+			#{grantTypes},
+			COALESCE(#{requirePkce}, FALSE),
+			COALESCE(#{enabled}, TRUE),
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<update id="update">
+		UPDATE clients
+		SET app_id = #{appId},
+			client_secret_hash = #{clientSecretHash},
+			client_type = #{clientType},
+			name = #{name},
+			description = #{description},
+			grant_types = #{grantTypes},
+			require_pkce = #{requirePkce},
+			enabled = #{enabled},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+</mapper>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.AuthorizationCodeMapper">
+
+	<insert id="insert">
+		INSERT INTO authorization_codes (
+			id, tenant_id, user_id, client_id, code_hash, redirect_uri, scopes, nonce,
+			code_challenge, code_challenge_method, expires_at, consumed_at, created_at
+		) VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{tenantId}, #{userId}, #{clientId}, #{codeHash}, #{redirectUri}, #{scopes}, #{nonce},
+			#{codeChallenge}, #{codeChallengeMethod}, #{expiresAt}, #{consumedAt}, COALESCE(#{createdAt}, NOW())
+		)
+	</insert>
+
+	<select id="findByCodeHash" resultType="com.iam.domain.AuthorizationCode">
+		SELECT id, tenant_id, user_id, client_id, code_hash, redirect_uri, scopes, nonce,
+		       code_challenge, code_challenge_method, expires_at, consumed_at, created_at
+		FROM authorization_codes
+		WHERE code_hash = #{codeHash}
+	</select>
+
+	<update id="consume">
+		UPDATE authorization_codes
+		SET consumed_at = #{now}
+		WHERE id = #{id} AND consumed_at IS NULL AND expires_at > #{now}
+	</update>
+</mapper>

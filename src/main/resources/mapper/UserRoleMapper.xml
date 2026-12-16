@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.UserRoleMapper">
+
+	<select id="findByUserId" resultType="com.iam.domain.UserRole">
+		SELECT tenant_id, user_id, role_id, granted_at
+		FROM user_roles
+		WHERE user_id = #{userId}
+	</select>
+
+	<select id="findByTenantIdAndUserIdAndRoleId" resultType="com.iam.domain.UserRole">
+		SELECT tenant_id, user_id, role_id, granted_at
+		FROM user_roles
+		WHERE tenant_id = #{tenantId}
+		  AND user_id = #{userId}
+		  AND role_id = #{roleId}
+	</select>
+
+	<select id="findGrantsByTenantIdAndUserIdsForApp" resultType="com.iam.domain.UserRoleGrantView">
+		SELECT ur.user_id, ur.role_id, r.code AS role_code, r.app_id AS role_app_id, ur.granted_at
+		FROM user_roles ur
+		INNER JOIN roles r ON r.id = ur.role_id
+		WHERE ur.tenant_id = #{tenantId}
+		  AND (r.app_id IS NULL OR r.app_id = #{appId})
+		  AND ur.user_id IN
+		<foreach collection="userIds" item="uid" open="(" separator="," close=")">#{uid}</foreach>
+		ORDER BY ur.user_id, ur.granted_at
+	</select>
+
+	<insert id="insert">
+		INSERT INTO user_roles (tenant_id, user_id, role_id, granted_at)
+		VALUES (#{tenantId}, #{userId}, #{roleId}, COALESCE(#{grantedAt}, NOW()))
+	</insert>
+
+	<select id="countActivePlatformAdminsExcluding" resultType="long">
+		SELECT COUNT(DISTINCT ur.user_id)
+		FROM user_roles ur
+		JOIN roles r ON r.id = ur.role_id
+		JOIN tenants t ON t.id = ur.tenant_id AND t.id = r.tenant_id
+		JOIN users u ON u.id = ur.user_id
+		JOIN tenant_memberships tm ON tm.tenant_id = ur.tenant_id AND tm.user_id = ur.user_id
+		WHERE t.code = #{platformTenantCode}
+		  AND t.status = 'ACTIVE'
+		  AND LOWER(r.code) = LOWER(#{roleCode})
+		  AND r.app_id IS NULL
+		  AND u.status = 'ACTIVE'
+		  AND tm.status = 'ACTIVE'
+		  <if test="excludeUserId != null">
+		  AND ur.user_id &lt;&gt; #{excludeUserId}
+		  </if>
+	</select>
+
+	<delete id="delete">
+		DELETE FROM user_roles
+		WHERE tenant_id = #{tenantId}
+		  AND user_id = #{userId}
+		  AND role_id = #{roleId}
+	</delete>
+</mapper>

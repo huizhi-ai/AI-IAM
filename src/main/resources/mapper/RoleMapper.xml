@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.RoleMapper">
+
+	<sql id="roleColumns">
+		id, tenant_id, app_id, code, name, description, data_scope, includes_role_id, source, created_by, created_at, updated_at
+	</sql>
+
+	<select id="findById" resultType="com.iam.domain.Role">
+		SELECT <include refid="roleColumns"/>
+		FROM roles
+		WHERE id = #{id}
+	</select>
+
+	<select id="findByTenantIdAndCode" resultType="com.iam.domain.Role">
+		SELECT <include refid="roleColumns"/>
+		FROM roles
+		WHERE tenant_id = #{tenantId}
+		  AND code = #{code}
+		  AND app_id IS NULL
+	</select>
+
+	<select id="findByTenantIdAndAppIdAndCode" resultType="com.iam.domain.Role">
+		SELECT <include refid="roleColumns"/>
+		FROM roles
+		WHERE tenant_id = #{tenantId}
+		  AND app_id = #{appId}
+		  AND code = #{code}
+	</select>
+
+	<select id="findByTenantId" resultType="com.iam.domain.Role">
+		SELECT <include refid="roleColumns"/>
+		FROM roles
+		WHERE tenant_id = #{tenantId}
+		ORDER BY code
+	</select>
+
+	<select id="findByTenantIdAndUserId" resultType="com.iam.domain.Role">
+		SELECT r.id, r.tenant_id, r.app_id, r.code, r.name, r.description, r.data_scope, r.includes_role_id, r.source, r.created_by, r.created_at, r.updated_at
+		FROM roles r
+		INNER JOIN user_roles ur ON ur.role_id = r.id
+		WHERE ur.tenant_id = #{tenantId}
+		  AND ur.user_id = #{userId}
+	</select>
+
+	<select id="findByTenantIdAndUserIdForApp" resultType="com.iam.domain.Role">
+		SELECT r.id, r.tenant_id, r.app_id, r.code, r.name, r.description, r.data_scope, r.includes_role_id, r.source, r.created_by, r.created_at, r.updated_at
+		FROM roles r
+		INNER JOIN user_roles ur ON ur.role_id = r.id
+		WHERE ur.tenant_id = #{tenantId}
+		  AND ur.user_id = #{userId}
+		  AND (r.app_id IS NULL OR r.app_id = #{appId})
+	</select>
+
+	<select id="findByUserId" resultType="com.iam.domain.Role">
+		SELECT r.id, r.tenant_id, r.app_id, r.code, r.name, r.description, r.data_scope, r.includes_role_id, r.source, r.created_by, r.created_at, r.updated_at
+		FROM roles r
+		INNER JOIN user_roles ur ON ur.role_id = r.id
+		WHERE ur.user_id = #{userId}
+		ORDER BY r.code
+	</select>
+
+	<select id="findBindingsByUserId" resultType="com.iam.dto.UserRoleBindingResponse">
+		SELECT r.code AS role_code, r.name AS role_name,
+		       r.tenant_id AS tenant_id, t.code AS tenant_code,
+		       a.code AS app_code, a.name AS app_name
+		FROM roles r
+		INNER JOIN user_roles ur ON ur.role_id = r.id
+		INNER JOIN tenants t ON t.id = r.tenant_id
+		LEFT JOIN apps a ON a.id = r.app_id
+		WHERE ur.user_id = #{userId}
+		ORDER BY t.code, a.code NULLS FIRST, r.code
+	</select>
+
+	<insert id="insert">
+		INSERT INTO roles (id, tenant_id, app_id, code, name, description, data_scope, includes_role_id, source, created_by, created_at, updated_at)
+		VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{tenantId},
+			#{appId},
+			#{code},
+			#{name},
+			#{description},
+			COALESCE(#{dataScope}, 'SELF'),
+			#{includesRoleId},
+			COALESCE(#{source}, 'ADMIN'),
+			#{createdBy},
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<select id="findByIdForUpdate" resultType="com.iam.domain.Role">
+		SELECT <include refid="roleColumns"/>
+		FROM roles
+		WHERE id = #{id}
+		FOR UPDATE
+	</select>
+
+	<select id="countAssignedUsers" resultType="long">
+		SELECT COUNT(DISTINCT user_id)
+		FROM user_roles
+		WHERE role_id = #{roleId}
+	</select>
+
+	<select id="countMembersByTenant" resultType="com.iam.dto.RoleMemberCount">
+		SELECT ur.role_id AS role_id, COUNT(DISTINCT ur.user_id) AS member_count
+		FROM user_roles ur
+		INNER JOIN roles r ON r.id = ur.role_id
+		WHERE r.tenant_id = #{tenantId}
+		GROUP BY ur.role_id
+	</select>
+
+	<select id="findAssignedUserNames" resultType="string">
+		SELECT name
+		FROM (
+			SELECT DISTINCT COALESCE(NULLIF(u.display_name, ''), u.username, u.email, u.id::text) AS name
+			FROM user_roles ur
+			INNER JOIN users u ON u.id = ur.user_id
+			WHERE ur.role_id = #{roleId}
+		) t
+		ORDER BY name
+		LIMIT #{limit}
+	</select>
+
+	<select id="findByIncludesRoleId" resultType="com.iam.domain.Role">
+		SELECT <include refid="roleColumns"/>
+		FROM roles
+		WHERE includes_role_id = #{roleId}
+		ORDER BY code
+	</select>
+
+	<delete id="deleteById">
+		DELETE FROM roles
+		WHERE id = #{id}
+	</delete>
+
+	<update id="update">
+		UPDATE roles
+		SET app_id = #{appId},
+			code = #{code},
+			name = #{name},
+			description = #{description},
+			data_scope = #{dataScope},
+			includes_role_id = #{includesRoleId},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+</mapper>

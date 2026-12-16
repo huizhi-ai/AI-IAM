@@ -1,0 +1,45 @@
+# 测试机 profile。推荐配置 IAM_JWT_PRIVATE_KEY_PEM 走 RS256（与 UAT/PROD 一致）。
+# 未配 PEM 时仍允许 HS256。Docker 用同目录的 .env 注入。
+
+server:
+  port: ${SERVER_PORT:8010}
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:15432/iam}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: "${SPRING_DATASOURCE_PASSWORD:}"
+  mail:
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+
+iam:
+  issuer: ${IAM_ISSUER:http://127.0.0.1:8010}
+  jwt-secret: ${IAM_JWT_SECRET:iam-test-hs256-secret-change-me-32b!!}
+  jwt-private-key-pem: ${IAM_JWT_PRIVATE_KEY_PEM:}
+  jwt-public-key-pem: ${IAM_JWT_PUBLIC_KEY_PEM:}
+  internal-api-key: ${IAM_INTERNAL_API_KEY:test-internal-key}
+  dev-admin-password: ${IAM_DEV_ADMIN_PASSWORD:}
+  platform-admin-emails: ${IAM_PLATFORM_ADMIN_EMAILS:}
+  oauth:
+    default-tenant-code: ${IAM_OAUTH_DEFAULT_TENANT_CODE:demo}
+    portal-redirect-uris: ${IAM_OAUTH_PORTAL_REDIRECT_URIS:http://127.0.0.1:8011/oauth/callback}
+    ai-gateway-client-secret: ${IAM_OAUTH_AI_GATEWAY_CLIENT_SECRET:changeme-ai-gateway}
+    mcp-gateway-client-secret: ${IAM_OAUTH_MCP_GATEWAY_CLIENT_SECRET:changeme-mcp-gateway}
+  dingtalk:
+    enabled: ${IAM_DINGTALK_SSO_ENABLED:false}
+    client-id: ${DINGTALK_CLIENT_ID:}
+    client-secret: ${DINGTALK_CLIENT_SECRET:}
+    public-base-url: ${IAM_DINGTALK_PUBLIC_BASE_URL:http://127.0.0.1:4000}
+    redirect-path: ${IAM_DINGTALK_REDIRECT_PATH:/api/v1/auth/sso/dingtalk/callback}
+    success-redirect-url: ${IAM_DINGTALK_SUCCESS_REDIRECT_URL:http://127.0.0.1:8011/}
+    error-redirect-url: ${IAM_DINGTALK_ERROR_REDIRECT_URL:http://127.0.0.1:8011/login}
+
+management:
+  health:
+    mail:
+      enabled: false
+
+springdoc:
+  swagger-ui:
+    enabled: true

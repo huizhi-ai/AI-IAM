@@ -1,0 +1,411 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.PermissionMapper">
+
+	<select id="findById" resultType="com.iam.domain.Permission">
+		SELECT id, code, name, kind, app_code, description, gateway_audience, auto_grant_on_app_access, privileged_machine_only, risk_level, created_at, updated_at
+		FROM permissions
+		WHERE id = #{id}
+	</select>
+
+	<select id="findByCode" resultType="com.iam.domain.Permission">
+		SELECT id, code, name, kind, app_code, description, gateway_audience, auto_grant_on_app_access, privileged_machine_only, risk_level, created_at, updated_at
+		FROM permissions
+		WHERE code = #{code}
+	</select>
+
+	<select id="findAll" resultType="com.iam.domain.Permission">
+		SELECT id, code, name, kind, app_code, description, gateway_audience, auto_grant_on_app_access, privileged_machine_only, risk_level, created_at, updated_at
+		FROM permissions
+		ORDER BY code
+	</select>
+
+	<select id="findGatewayScopes" resultType="com.iam.domain.Permission">
+		SELECT id, code, name, kind, app_code, description, gateway_audience, auto_grant_on_app_access, privileged_machine_only, risk_level, created_at, updated_at
+		FROM permissions
+		WHERE kind = 'SCOPE'
+		  AND gateway_audience IS NOT NULL
+		ORDER BY gateway_audience, code
+	</select>
+
+	<select id="findByTenantIdAndUserId" resultType="com.iam.domain.Permission">
+		WITH RECURSIVE inherited AS (
+			SELECT r.id, r.includes_role_id
+			FROM roles r
+			INNER JOIN user_roles ur ON ur.role_id = r.id
+			WHERE ur.tenant_id = #{tenantId}
+			  AND ur.user_id = #{userId}
+			UNION
+			SELECT child.id, child.includes_role_id
+			FROM roles child
+			INNER JOIN inherited i ON child.id = i.includes_role_id
+		),
+		granted AS (
+			SELECT rp.permission_id AS id
+			FROM role_permissions rp
+			WHERE rp.role_id IN (SELECT id FROM inherited)
+			UNION
+			SELECT pgi.permission_id
+			FROM permission_group_items pgi
+			INNER JOIN role_permission_groups rpg ON rpg.group_id = pgi.group_id
+			WHERE rpg.role_id IN (SELECT id FROM inherited)
+		)
+		SELECT DISTINCT p.id, p.code, p.name, p.kind, p.app_code, p.description, p.created_at, p.updated_at
+		FROM permissions p
+		WHERE p.id IN (
+			SELECT id FROM granted
+			UNION
+			SELECT b.api_permission_id
+			FROM feature_api_bindings b
+			WHERE b.source_permission_id IN (SELECT id FROM granted)
+		)
+		ORDER BY p.code
+	</select>
+
+	<select id="findByTenantIdAndUserIdForApp" resultType="com.iam.domain.Permission">
+		WITH RECURSIVE inherited AS (
+			SELECT r.id, r.includes_role_id
+			FROM roles r
+			INNER JOIN user_roles ur ON ur.role_id = r.id
+			WHERE ur.tenant_id = #{tenantId}
+			  AND ur.user_id = #{userId}
+			  AND (r.app_id IS NULL OR r.app_id = #{appId})
+			UNION
+			SELECT child.id, child.includes_role_id
+			FROM roles child
+			INNER JOIN inherited i ON child.id = i.includes_role_id
+		),
+		granted AS (
+			SELECT rp.permission_id AS id
+			FROM role_permissions rp
+			WHERE rp.role_id IN (SELECT id FROM inherited)
+			UNION
+			SELECT pgi.permission_id
+			FROM permission_group_items pgi
+			INNER JOIN role_permission_groups rpg ON rpg.group_id = pgi.group_id
+			WHERE rpg.role_id IN (SELECT id FROM inherited)
+		)
+		SELECT DISTINCT p.id, p.code, p.name, p.kind, p.app_code, p.description, p.created_at, p.updated_at
+		FROM permissions p
+		WHERE p.app_code = (SELECT code FROM apps WHERE id = #{appId})
+		  AND p.id IN (
+			SELECT id FROM granted
+			UNION
+			SELECT b.api_permission_id
+			FROM feature_api_bindings b
+			WHERE b.source_permission_id IN (SELECT id FROM granted)
+		)
+		ORDER BY p.code
+	</select>
+
+	<select id="findByClientId" resultType="com.iam.domain.Permission">
+		SELECT p.id, p.code, p.name, p.kind, p.app_code, p.description, p.created_at, p.updated_at
+		FROM permissions p
+		INNER JOIN client_scopes cs ON cs.permission_id = p.id
+		WHERE cs.client_id = #{clientId}
+	</select>
+
+	<select id="findByRoleId" resultType="com.iam.domain.Permission">
+		SELECT p.id, p.code, p.name, p.kind, p.app_code, p.description, p.created_at, p.updated_at
+		FROM permissions p
+		INNER JOIN role_permissions rp ON rp.permission_id = p.id
+		WHERE rp.role_id = #{roleId}
+		ORDER BY p.code
+	</select>
+
+	<select id="findCatalogTenants" resultType="com.iam.dto.PermissionCatalogLink">
+		SELECT DISTINCT p.id AS permission_id, t.id AS tenant_id, t.code AS tenant_code, t.name AS tenant_name
+		FROM permissions p
+		INNER JOIN apps a ON a.code = p.app_code
+		INNER JOIN tenants t ON t.id = a.tenant_id
+		UNION
+		SELECT DISTINCT p.id, r.tenant_id, t.code, t.name
+		FROM permissions p
+		INNER JOIN role_permissions rp ON rp.permission_id = p.id
+		INNER JOIN roles r ON r.id = rp.role_id
+		INNER JOIN tenants t ON t.id = r.tenant_id
+		UNION
+		SELECT DISTINCT p.id, r.tenant_id, t.code, t.name
+		FROM permissions p
+		INNER JOIN permission_group_items pgi ON pgi.permission_id = p.id
+		INNER JOIN role_permission_groups rpg ON rpg.group_id = pgi.group_id
+		INNER JOIN roles r ON r.id = rpg.role_id
+		INNER JOIN tenants t ON t.id = r.tenant_id
+	</select>
+
+	<select id="findCatalogGroups" resultType="com.iam.dto.PermissionCatalogLink">
+		SELECT pgi.permission_id, pg.code AS code
+		FROM permission_group_items pgi
+		INNER JOIN permission_groups pg ON pg.id = pgi.group_id
+		ORDER BY pg.code
+	</select>
+
+	<select id="findCatalogRoles" resultType="com.iam.dto.PermissionCatalogLink">
+		SELECT rp.permission_id, r.tenant_id, r.code AS code
+		FROM role_permissions rp
+		INNER JOIN roles r ON r.id = rp.role_id
+		UNION
+		SELECT pgi.permission_id, r.tenant_id, r.code
+		FROM permission_group_items pgi
+		INNER JOIN role_permission_groups rpg ON rpg.group_id = pgi.group_id
+		INNER JOIN roles r ON r.id = rpg.role_id
+	</select>
+
+	<select id="findCatalogUsers" resultType="com.iam.dto.PermissionCatalogLink">
+		WITH RECURSIVE bound AS (
+			SELECT r.id AS role_id, r.tenant_id, rp.permission_id
+			FROM roles r
+			INNER JOIN role_permissions rp ON rp.role_id = r.id
+			UNION
+			SELECT r.id, r.tenant_id, pgi.permission_id
+			FROM roles r
+			INNER JOIN role_permission_groups rpg ON rpg.role_id = r.id
+			INNER JOIN permission_group_items pgi ON pgi.group_id = rpg.group_id
+			UNION
+			SELECT parent.id, parent.tenant_id, b.permission_id
+			FROM roles parent
+			INNER JOIN bound b ON parent.includes_role_id = b.role_id
+			                      AND parent.tenant_id = b.tenant_id
+		)
+		SELECT DISTINCT b.permission_id,
+			   ur.tenant_id,
+			   COALESCE(NULLIF(u.display_name, ''), NULLIF(u.username, ''), u.email) AS code
+		FROM bound b
+		INNER JOIN user_roles ur ON ur.role_id = b.role_id AND ur.tenant_id = b.tenant_id
+		INNER JOIN users u ON u.id = ur.user_id
+	</select>
+
+	<select id="findGroupsByPermissionId" resultType="com.iam.domain.PermissionGroup">
+		SELECT g.id, g.code, g.name, g.description, g.created_at, g.updated_at
+		FROM permission_groups g
+		INNER JOIN permission_group_items pgi ON pgi.group_id = g.id
+		WHERE pgi.permission_id = #{permissionId}
+		ORDER BY g.code
+	</select>
+
+	<select id="findBoundRolesByPermissionId" resultType="com.iam.dto.PermissionRoleBinding">
+		WITH RECURSIVE bound AS (
+			SELECT r.id, r.tenant_id, r.app_id, r.code, r.name, 'DIRECT'::text AS source
+			FROM roles r
+			INNER JOIN role_permissions rp ON rp.role_id = r.id
+			WHERE rp.permission_id = #{permissionId}
+			UNION
+			SELECT r.id, r.tenant_id, r.app_id, r.code, r.name, 'GROUP'::text AS source
+			FROM roles r
+			INNER JOIN role_permission_groups rpg ON rpg.role_id = r.id
+			INNER JOIN permission_group_items pgi ON pgi.group_id = rpg.group_id
+			WHERE pgi.permission_id = #{permissionId}
+			UNION
+			SELECT parent.id, parent.tenant_id, parent.app_id, parent.code, parent.name, 'INHERITED'::text AS source
+			FROM roles parent
+			INNER JOIN bound child ON parent.includes_role_id = child.id
+			                          AND parent.tenant_id = child.tenant_id
+		)
+		SELECT DISTINCT ON (b.id)
+			b.id,
+			b.tenant_id,
+			t.code AS tenant_code,
+			t.name AS tenant_name,
+			a.code AS app_code,
+			b.code,
+			b.name,
+			b.source
+		FROM bound b
+		INNER JOIN tenants t ON t.id = b.tenant_id
+		LEFT JOIN apps a ON a.id = b.app_id
+		ORDER BY b.id,
+			CASE b.source WHEN 'DIRECT' THEN 1 WHEN 'GROUP' THEN 2 ELSE 3 END,
+			t.code, b.code
+	</select>
+
+	<select id="findUsersByPermissionId" resultType="com.iam.dto.PermissionUserBinding">
+		WITH RECURSIVE bound AS (
+			SELECT r.id AS role_id, r.tenant_id
+			FROM roles r
+			WHERE EXISTS (
+					SELECT 1 FROM role_permissions rp
+					WHERE rp.role_id = r.id AND rp.permission_id = #{permissionId}
+				)
+			   OR EXISTS (
+					SELECT 1
+					FROM role_permission_groups rpg
+					INNER JOIN permission_group_items pgi ON pgi.group_id = rpg.group_id
+					WHERE rpg.role_id = r.id AND pgi.permission_id = #{permissionId}
+				)
+			UNION
+			SELECT parent.id, parent.tenant_id
+			FROM roles parent
+			INNER JOIN bound child ON parent.includes_role_id = child.role_id
+			                          AND parent.tenant_id = child.tenant_id
+		)
+		SELECT u.id,
+			   u.username,
+			   u.display_name,
+			   u.email,
+			   ur.tenant_id,
+			   t.code AS tenant_code,
+			   string_agg(DISTINCT r.code, ',' ORDER BY r.code) AS via_role_codes,
+			   FALSE AS direct_grant
+		FROM user_roles ur
+		INNER JOIN bound b ON b.role_id = ur.role_id AND b.tenant_id = ur.tenant_id
+		INNER JOIN users u ON u.id = ur.user_id
+		INNER JOIN tenants t ON t.id = ur.tenant_id
+		INNER JOIN roles r ON r.id = ur.role_id
+		GROUP BY u.id, u.username, u.display_name, u.email, ur.tenant_id, t.code
+		ORDER BY t.code, COALESCE(u.display_name, u.email)
+	</select>
+
+	<!-- 业务系统内部只读：按权限码列出租户内已开通应用的活跃持有人（无数据范围裁剪）。 -->
+	<select id="findActiveAssignedUserIdsByPermissionCode" resultType="java.util.UUID">
+		WITH RECURSIVE bound AS (
+			SELECT r.id AS role_id, r.tenant_id
+			FROM roles r
+			WHERE r.tenant_id = #{tenantId}
+			  AND (r.app_id IS NULL OR r.app_id = #{appId})
+			  AND (
+					EXISTS (
+						SELECT 1
+						FROM role_permissions rp
+						INNER JOIN permissions p ON p.id = rp.permission_id
+						WHERE rp.role_id = r.id
+						  AND p.code = #{permissionCode}
+					)
+					OR EXISTS (
+						SELECT 1
+						FROM role_permission_groups rpg
+						INNER JOIN permission_group_items pgi ON pgi.group_id = rpg.group_id
+						INNER JOIN permissions p ON p.id = pgi.permission_id
+						WHERE rpg.role_id = r.id
+						  AND p.code = #{permissionCode}
+					)
+			  )
+			UNION
+			SELECT parent.id, parent.tenant_id
+			FROM roles parent
+			INNER JOIN bound child ON parent.includes_role_id = child.role_id
+			                          AND parent.tenant_id = child.tenant_id
+		)
+		SELECT DISTINCT ur.user_id
+		FROM user_roles ur
+		INNER JOIN bound b ON b.role_id = ur.role_id AND b.tenant_id = ur.tenant_id
+		INNER JOIN users u ON u.id = ur.user_id AND u.status = 'ACTIVE'
+		INNER JOIN tenant_memberships tm
+			ON tm.tenant_id = ur.tenant_id AND tm.user_id = ur.user_id AND tm.status = 'ACTIVE'
+		INNER JOIN user_app_assignments uaa
+			ON uaa.tenant_id = ur.tenant_id AND uaa.user_id = ur.user_id AND uaa.app_id = #{appId}
+		ORDER BY ur.user_id
+	</select>
+
+	<insert id="insert">
+		INSERT INTO permissions (
+			id, code, name, kind, app_code, description,
+			gateway_audience, auto_grant_on_app_access, privileged_machine_only, risk_level,
+			created_at, updated_at
+		)
+		VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{code},
+			#{name},
+			#{kind},
+			#{appCode},
+			#{description},
+			#{gatewayAudience},
+			COALESCE(#{autoGrantOnAppAccess}, FALSE),
+			COALESCE(#{privilegedMachineOnly}, FALSE),
+			#{riskLevel},
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<update id="update">
+		UPDATE permissions
+		SET name = #{name},
+			kind = #{kind},
+			app_code = #{appCode},
+			description = #{description},
+			gateway_audience = #{gatewayAudience},
+			auto_grant_on_app_access = COALESCE(#{autoGrantOnAppAccess}, FALSE),
+			privileged_machine_only = COALESCE(#{privilegedMachineOnly}, FALSE),
+			risk_level = #{riskLevel},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<select id="findEffectiveByRoleId" resultType="com.iam.domain.Permission">
+		WITH granted AS (
+			SELECT rp.permission_id AS id
+			FROM role_permissions rp
+			WHERE rp.role_id = #{roleId}
+			UNION
+			SELECT pgi.permission_id
+			FROM permission_group_items pgi
+			INNER JOIN role_permission_groups rpg ON rpg.group_id = pgi.group_id
+			WHERE rpg.role_id = #{roleId}
+		)
+		SELECT DISTINCT p.id, p.code, p.name, p.kind, p.app_code, p.description, p.created_at, p.updated_at
+		FROM permissions p
+		WHERE p.id IN (
+			SELECT id FROM granted
+			UNION
+			SELECT b.api_permission_id
+			FROM feature_api_bindings b
+			WHERE b.source_permission_id IN (SELECT id FROM granted)
+		)
+		ORDER BY p.code
+	</select>
+
+
+	<delete id="deleteById">
+		DELETE FROM permissions
+		WHERE id = #{id}
+	</delete>
+
+	<select id="findByIdForUpdate" resultType="com.iam.domain.Permission">
+		SELECT id, code, name, kind, app_code, description, gateway_audience, auto_grant_on_app_access, privileged_machine_only, risk_level, created_at, updated_at
+		FROM permissions
+		WHERE id = #{id}
+		FOR UPDATE
+	</select>
+
+	<select id="findDirectRolesByPermissionId" resultType="com.iam.dto.PermissionRoleBinding">
+		SELECT r.id,
+			   r.tenant_id,
+			   t.code AS tenant_code,
+			   t.name AS tenant_name,
+			   a.code AS app_code,
+			   r.code,
+			   r.name,
+			   'DIRECT' AS source
+		FROM role_permissions rp
+		INNER JOIN roles r ON r.id = rp.role_id
+		INNER JOIN tenants t ON t.id = r.tenant_id
+		LEFT JOIN apps a ON a.id = r.app_id
+		WHERE rp.permission_id = #{permissionId}
+		ORDER BY t.code, a.code NULLS FIRST, r.code
+	</select>
+
+	<select id="findClientIdsByPermissionId" resultType="string">
+		SELECT c.client_id
+		FROM client_scopes cs
+		INNER JOIN clients c ON c.id = cs.client_id
+		WHERE cs.permission_id = #{permissionId}
+		ORDER BY c.client_id
+	</select>
+
+	<select id="findActiveAgentKeyLabelsByScope" resultType="string">
+		SELECT k.name || ' (' || k.key_prefix || ')'
+		FROM agent_api_keys k
+		WHERE k.revoked_at IS NULL
+		  AND #{code} = ANY (regexp_split_to_array(btrim(k.scopes), '\s+'))
+		ORDER BY k.name
+	</select>
+
+	<select id="countByAppCode" resultType="long">
+		SELECT COUNT(*)
+		FROM permissions
+		WHERE app_code = #{appCode}
+	</select>
+
+</mapper>

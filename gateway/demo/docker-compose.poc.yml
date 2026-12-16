@@ -1,0 +1,26 @@
+# 与 ../docker-compose.yml 叠加：mock 模型、收紧 chat 限频以便演示 429。
+# docker compose -f docker-compose.yml -f demo/docker-compose.poc.yml --env-file demo/poc.env up -d
+
+services:
+  mock-llm:
+    image: python:3.12-alpine
+    container_name: demo-mock-llm
+    restart: unless-stopped
+    volumes:
+      - ./demo/mock_llm.py:/app/mock_llm.py:ro
+    command: ["python", "/app/mock_llm.py"]
+    expose:
+      - "8080"
+
+  litellm:
+    depends_on:
+      - mock-llm
+    volumes:
+      - ./demo/litellm.poc.yaml:/app/config.yaml:ro
+    environment:
+      OPENAI_API_KEY: sk-mock
+
+  apisix-init:
+    environment:
+      CHAT_LIMIT_COUNT: ${CHAT_LIMIT_COUNT:-5}
+      CHAT_LIMIT_WINDOW: ${CHAT_LIMIT_WINDOW:-60}

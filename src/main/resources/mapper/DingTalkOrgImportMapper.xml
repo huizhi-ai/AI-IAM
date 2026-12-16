@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.DingTalkOrgImportMapper">
+
+	<!-- ===== 钉钉镜像（只读） ===== -->
+
+	<select id="findMirrorDepts" resultType="com.iam.domain.DingTalkMirrorDept">
+		SELECT ding_dept_id, parent_ding_dept_id, name, dept_order, status
+		FROM dingtalk_departments
+		<if test="!includeDisabled">WHERE status = 'ACTIVE'</if>
+		ORDER BY dept_order, ding_dept_id
+	</select>
+
+	<select id="findMirrorDept" resultType="com.iam.domain.DingTalkMirrorDept">
+		SELECT ding_dept_id, parent_ding_dept_id, name, dept_order, status
+		FROM dingtalk_departments
+		WHERE ding_dept_id = #{dingDeptId}
+	</select>
+
+	<select id="findMirrorUsers" resultType="com.iam.domain.DingTalkMirrorUser">
+		SELECT ding_userid, union_id, name, email, org_email, title, job_number, status
+		FROM dingtalk_users
+		<where>
+			<choose>
+				<when test="dingUserids != null and dingUserids.size() &gt; 0">
+					ding_userid IN
+					<foreach collection="dingUserids" item="u" open="(" separator="," close=")">#{u}</foreach>
+				</when>
+				<otherwise>status = 'ACTIVE'</otherwise>
+			</choose>
+		</where>
+		ORDER BY name, ding_userid
+	</select>
+
+	<select id="findMirrorMemberships" resultType="com.iam.domain.DingTalkMirrorMembership">
+		SELECT ud.ding_userid, ud.ding_dept_id, ud.is_leader, ud.dept_order
+		FROM dingtalk_user_departments ud
+		JOIN dingtalk_users u ON u.ding_userid = ud.ding_userid AND u.status = 'ACTIVE'
+		<if test="dingDeptIds != null and dingDeptIds.size() &gt; 0">
+			WHERE ud.ding_dept_id IN
+			<foreach collection="dingDeptIds" item="d" open="(" separator="," close=")">#{d}</foreach>
+		</if>
+		ORDER BY ud.ding_dept_id, u.name, ud.ding_userid
+	</select>
+
+	<!-- ===== IAM 用户批量匹配 ===== -->
+
+	<select id="findIdentityLinks" resultType="com.iam.domain.IdentitySubjectLink">
+		SELECT subject, user_id
+		FROM federated_identities
+		WHERE provider = #{provider}
+		<if test="subjects != null and subjects.size() &gt; 0">
+			AND subject IN
+			<foreach collection="subjects" item="s" open="(" separator="," close=")">#{s}</foreach>
+		</if>
+	</select>
+
+	<select id="findUsersByEmails" resultType="com.iam.domain.User">
+		SELECT id, username, display_name, email, phone, status, user_type, created_at, updated_at
+		FROM users
+		WHERE LOWER(email) IN
+		<foreach collection="emails" item="e" open="(" separator="," close=")">#{e}</foreach>
+	</select>
+
+	<select id="findUsersByIds" resultType="com.iam.domain.User">
+		SELECT id, username, display_name, email, phone, status, user_type, created_at, updated_at
+		FROM users
+		WHERE id IN
+		<foreach collection="ids" item="i" open="(" separator="," close=")">#{i}</foreach>
+	</select>
+
+	<select id="findActiveTenantMemberIds" resultType="java.util.UUID">
+		SELECT user_id
+		FROM tenant_memberships
+		WHERE tenant_id = #{tenantId} AND status = 'ACTIVE' AND user_id IN
+		<foreach collection="userIds" item="u" open="(" separator="," close=")">#{u}</foreach>
+	</select>
+
+	<!-- ===== 导入部门 ===== -->
+
+	<sql id="unitColumns">
+		iu.org_unit_id, iu.tenant_id, iu.ding_dept_id, iu.import_mode, iu.ding_name, iu.ding_parent_dept_id,
+		iu.ding_status, iu.protected AS protected_unit, iu.batch_id, iu.imported_by, iu.imported_at, iu.updated_at,
+		ou.name AS org_unit_name, ou.path AS org_unit_path, ou.status AS org_unit_status
+	</sql>
+
+	<insert id="insertUnit">
+		INSERT INTO dingtalk_org_import_units (
+			org_unit_id, tenant_id, ding_dept_id, import_mode, ding_name, ding_parent_dept_id, ding_status,
+			protected, batch_id, imported_by, imported_at, updated_at
+		) VALUES (
+			#{orgUnitId}, #{tenantId}, #{dingDeptId}, #{importMode}, #{dingName}, #{dingParentDeptId},
+			COALESCE(#{dingStatus}, 'ACTIVE'), COALESCE(#{protectedUnit}, TRUE), #{batchId}, #{importedBy}, NOW(), NOW()
+		)
+	</insert>
+
+	<select id="findUnit" resultType="com.iam.domain.DingTalkOrgImportUnit">
+		SELECT <include refid="unitColumns"/>
+		FROM dingtalk_org_import_units iu
+		JOIN org_units ou ON ou.id = iu.org_unit_id
+		WHERE iu.org_unit_id = #{orgUnitId}
+	</select>
+
+	<select id="findUnitByDingDept" resultType="com.iam.domain.DingTalkOrgImportUnit">
+		SELECT <include refid="unitColumns"/>
+		FROM dingtalk_org_import_units iu
+		JOIN org_units ou ON ou.id = iu.org_unit_id
+		WHERE iu.tenant_id = #{tenantId} AND iu.ding_dept_id = #{dingDeptId}
+	</select>
+
+	<select id="findUnits" resultType="com.iam.domain.DingTalkOrgImportUnit">
+		SELECT <include refid="unitColumns"/>
+		FROM dingtalk_org_import_units iu
+		JOIN org_units ou ON ou.id = iu.org_unit_id
+		<if test="tenantId != null">WHERE iu.tenant_id = #{tenantId}</if>
+		ORDER BY ou.path
+	</select>
+
+	<select id="findProtectedUnitIds" resultType="java.util.UUID">
+		SELECT org_unit_id
+		FROM dingtalk_org_import_units
+		WHERE tenant_id = #{tenantId} AND protected = TRUE
+	</select>
+
+	<update id="updateUnitBaseline">
+		UPDATE dingtalk_org_import_units
+		SET ding_name = #{dingName},
+			ding_parent_dept_id = #{dingParentDeptId},
+			ding_status = #{dingStatus},
+			updated_at = NOW()
+		WHERE org_unit_id = #{orgUnitId}
+	</update>
+
+	<!-- 跟踪开关 + 基线一起改：停止跟踪（protected=false）/ 重新导入时恢复跟踪 -->
+	<update id="updateUnitTracking">
+		UPDATE dingtalk_org_import_units
+		SET protected = #{protectedUnit},
+			ding_name = #{dingName},
+			ding_parent_dept_id = #{dingParentDeptId},
+			ding_status = #{dingStatus},
+			updated_at = NOW()
+		WHERE org_unit_id = #{orgUnitId}
+	</update>
+
+	<!-- 组织树：一次查出所有已写 ding_dept_id 的 IAM 部门（避免逐个部门查询） -->
+	<select id="findOrgUnitsWithDingDeptId" resultType="com.iam.domain.OrgUnit">
+		SELECT id, tenant_id, code, name, status, ding_dept_id
+		FROM org_units
+		WHERE ding_dept_id IS NOT NULL
+	</select>
+
+	<!-- ===== 成员基线 ===== -->
+
+	<select id="findMembers" resultType="com.iam.domain.DingTalkOrgImportMember">
+		SELECT org_unit_id, ding_userid, user_id, included, membership_added
+		FROM dingtalk_org_import_members
+		WHERE org_unit_id = #{orgUnitId}
+	</select>
+
+	<!-- membership_added 只会从 false 变 true（导入新增过就一直记为导入新增），不会被后续 upsert 改回 false -->
+	<insert id="upsertMember">
+		INSERT INTO dingtalk_org_import_members (org_unit_id, ding_userid, user_id, included, membership_added,
+			created_at, updated_at)
+		VALUES (#{orgUnitId}, #{dingUserid}, #{userId}, #{included}, COALESCE(#{membershipAdded}, FALSE), NOW(), NOW())
+		ON CONFLICT (org_unit_id, ding_userid) DO UPDATE
+		SET user_id = COALESCE(EXCLUDED.user_id, dingtalk_org_import_members.user_id),
+			included = EXCLUDED.included,
+			membership_added = dingtalk_org_import_members.membership_added OR EXCLUDED.membership_added,
+			updated_at = NOW()
+	</insert>
+
+	<insert id="insertMemberIfAbsent">
+		INSERT INTO dingtalk_org_import_members (org_unit_id, ding_userid, user_id, included, membership_added,
+			created_at, updated_at)
+		VALUES (#{orgUnitId}, #{dingUserid}, #{userId}, #{included}, COALESCE(#{membershipAdded}, FALSE), NOW(), NOW())
+		ON CONFLICT (org_unit_id, ding_userid) DO NOTHING
+	</insert>
+
+	<delete id="deleteMember">
+		DELETE FROM dingtalk_org_import_members
+		WHERE org_unit_id = #{orgUnitId} AND ding_userid = #{dingUserid}
+	</delete>
+
+	<!-- ===== 导入批次 ===== -->
+
+	<sql id="batchColumns">
+		id, tenant_id, operator_user_id, operator_name, status, started_at, finished_at, units_created, units_linked,
+		users_created, users_linked, users_skipped, memberships_added, detail, error_message
+	</sql>
+
+	<insert id="insertBatch">
+		INSERT INTO dingtalk_org_import_batches (id, tenant_id, operator_user_id, operator_name, status, started_at)
+		VALUES (#{id}, #{tenantId}, #{operatorUserId}, #{operatorName}, #{status}, COALESCE(#{startedAt}, NOW()))
+	</insert>
+
+	<update id="updateBatch">
+		UPDATE dingtalk_org_import_batches
+		SET status = #{status},
+			finished_at = #{finishedAt},
+			units_created = COALESCE(#{unitsCreated}, units_created),
+			units_linked = COALESCE(#{unitsLinked}, units_linked),
+			users_created = COALESCE(#{usersCreated}, users_created),
+			users_linked = COALESCE(#{usersLinked}, users_linked),
+			users_skipped = COALESCE(#{usersSkipped}, users_skipped),
+			memberships_added = COALESCE(#{membershipsAdded}, memberships_added),
+			detail = #{detail},
+			error_message = #{errorMessage}
+		WHERE id = #{id}
+	</update>
+
+	<select id="findBatch" resultType="com.iam.domain.DingTalkOrgImportBatch">
+		SELECT <include refid="batchColumns"/> FROM dingtalk_org_import_batches WHERE id = #{id}
+	</select>
+
+	<select id="findBatches" resultType="com.iam.domain.DingTalkOrgImportBatch">
+		SELECT <include refid="batchColumns"/>
+		FROM dingtalk_org_import_batches
+		<if test="tenantId != null">WHERE tenant_id = #{tenantId}</if>
+		ORDER BY started_at DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countBatches" resultType="long">
+		SELECT COUNT(*) FROM dingtalk_org_import_batches
+		<if test="tenantId != null">WHERE tenant_id = #{tenantId}</if>
+	</select>
+
+	<!-- ===== 待确认变更 ===== -->
+
+	<sql id="changeColumns">
+		pc.id, pc.tenant_id, pc.org_unit_id, pc.ding_dept_id, pc.change_type, pc.subject_key, pc.ding_userid,
+		pc.summary, pc.old_value, pc.new_value, pc.status, pc.detected_at, pc.detected_run_id, pc.resolved_by,
+		pc.resolved_at, pc.resolution_note, ou.name AS org_unit_name, ou.path AS org_unit_path
+	</sql>
+
+	<insert id="insertPendingChangeIfAbsent">
+		INSERT INTO dingtalk_org_import_pending_changes (
+			id, tenant_id, org_unit_id, ding_dept_id, change_type, subject_key, ding_userid, summary,
+			old_value, new_value, status, detected_at, detected_run_id
+		) VALUES (
+			COALESCE(#{id}, gen_random_uuid()), #{tenantId}, #{orgUnitId}, #{dingDeptId}, #{changeType},
+			COALESCE(#{subjectKey}, ''), #{dingUserid}, #{summary}, #{oldValue}, #{newValue}, 'PENDING', NOW(),
+			#{detectedRunId}
+		)
+		ON CONFLICT (org_unit_id, change_type, subject_key) WHERE status = 'PENDING' DO NOTHING
+	</insert>
+
+	<select id="findPendingChanges" resultType="com.iam.domain.DingTalkOrgImportPendingChange">
+		SELECT <include refid="changeColumns"/>
+		FROM dingtalk_org_import_pending_changes pc
+		JOIN org_units ou ON ou.id = pc.org_unit_id
+		<where>
+			<if test="tenantId != null">AND pc.tenant_id = #{tenantId}</if>
+			<if test="status != null">AND pc.status = #{status}</if>
+		</where>
+		ORDER BY pc.detected_at DESC, ou.path, pc.change_type
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countPendingChanges" resultType="long">
+		SELECT COUNT(*)
+		FROM dingtalk_org_import_pending_changes pc
+		<where>
+			<if test="tenantId != null">AND pc.tenant_id = #{tenantId}</if>
+			<if test="status != null">AND pc.status = #{status}</if>
+		</where>
+	</select>
+
+	<select id="findPendingChange" resultType="com.iam.domain.DingTalkOrgImportPendingChange">
+		SELECT <include refid="changeColumns"/>
+		FROM dingtalk_org_import_pending_changes pc
+		JOIN org_units ou ON ou.id = pc.org_unit_id
+		WHERE pc.id = #{id}
+	</select>
+
+	<select id="findOpenChangesForUnit" resultType="com.iam.domain.DingTalkOrgImportPendingChange">
+		SELECT <include refid="changeColumns"/>
+		FROM dingtalk_org_import_pending_changes pc
+		JOIN org_units ou ON ou.id = pc.org_unit_id
+		WHERE pc.org_unit_id = #{orgUnitId} AND pc.status = 'PENDING'
+	</select>
+
+	<update id="resolvePendingChange">
+		UPDATE dingtalk_org_import_pending_changes
+		SET status = #{status},
+			resolved_by = #{resolvedBy},
+			resolved_at = #{resolvedAt},
+			resolution_note = #{note}
+		WHERE id = #{id} AND status = 'PENDING'
+	</update>
+</mapper>

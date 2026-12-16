@@ -1,0 +1,4 @@
+.env
+demo/.run/
+.DS_Store
+*.log

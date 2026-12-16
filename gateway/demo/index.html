@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>CITAI 网关 PoC</title>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    label, input, textarea, button { display: block; width: 100%; margin: 0.4rem 0; }
+    input, textarea { box-sizing: border-box; padding: 0.4rem; }
+    pre { background: #111; color: #eee; padding: 1rem; overflow: auto; min-height: 8rem; }
+    button { width: auto; padding: 0.4rem 1rem; }
+  </style>
+</head>
+<body>
+  <h1>CITAI 网关 PoC</h1>
+  <p>请求 <code>POST /v1/chat/completions</code>。浏览器预检走 CORS，不携带 Authorization。</p>
+  <label>网关
+    <input id="base" value="http://127.0.0.1:4000" />
+  </label>
+  <label>Authorization Bearer
+    <input id="token" placeholder="sk_live_..." />
+  </label>
+  <label>消息
+    <input id="prompt" value="ping" />
+  </label>
+  <button type="button" id="send">发送</button>
+  <pre id="out">等待请求</pre>
+  <script>
+    document.getElementById("send").onclick = async () => {
+      const out = document.getElementById("out");
+      out.textContent = "…";
+      try {
+        const res = await fetch(document.getElementById("base").value + "/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + document.getElementById("token").value.trim(),
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            messages: [{ role: "user", content: document.getElementById("prompt").value }]
+          })
+        });
+        const rid = res.headers.get("X-Request-Id") || "";
+        const text = await res.text();
+        out.textContent = "HTTP " + res.status + "\nX-Request-Id: " + rid + "\n\n" + text;
+      } catch (err) {
+        out.textContent = String(err);
+      }
+    };
+  </script>
+</body>
+</html>

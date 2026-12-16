@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.UserOrgMembershipMapper">
+
+	<select id="findByTenantIdAndUserId" resultType="com.iam.domain.UserOrgMembership">
+		SELECT tenant_id, user_id, org_unit_id, is_primary, joined_at
+		FROM user_org_memberships
+		WHERE tenant_id = #{tenantId}
+		  AND user_id = #{userId}
+	</select>
+
+	<select id="findByOrgUnitId" resultType="com.iam.domain.UserOrgMembership">
+		SELECT tenant_id, user_id, org_unit_id, is_primary, joined_at
+		FROM user_org_memberships
+		WHERE org_unit_id = #{orgUnitId}
+	</select>
+
+	<select id="findOrgUnitViewsByUserIds" resultType="com.iam.domain.UserOrgUnitView">
+		SELECT m.user_id, m.tenant_id, m.org_unit_id, ou.code, ou.name, ou.path, ou.status, m.is_primary
+		FROM user_org_memberships m
+		JOIN org_units ou ON ou.id = m.org_unit_id
+		WHERE m.user_id IN
+		<foreach collection="userIds" item="uid" open="(" separator="," close=")">#{uid}</foreach>
+		<if test="tenantId != null">
+		  AND m.tenant_id = #{tenantId}
+		</if>
+		ORDER BY m.user_id, m.is_primary DESC, ou.path
+	</select>
+
+	<!-- 下级匹配与 OrgUnitMapper.descendantPathPattern 同规则：转义 \ % _，以 path + '/' 为前缀 -->
+	<select id="countMembersByTenant" resultType="com.iam.domain.OrgUnitMemberCount">
+		SELECT o.id AS org_unit_id,
+			   (SELECT COUNT(DISTINCT m.user_id)
+				FROM user_org_memberships m
+				JOIN users u ON u.id = m.user_id AND u.status = 'ACTIVE'
+				WHERE m.tenant_id = o.tenant_id
+				  AND m.org_unit_id = o.id) AS direct_count,
+			   (SELECT COUNT(DISTINCT m.user_id)
+				FROM user_org_memberships m
+				JOIN users u ON u.id = m.user_id AND u.status = 'ACTIVE'
+				JOIN org_units d ON d.id = m.org_unit_id
+				WHERE m.tenant_id = o.tenant_id
+				  AND d.tenant_id = o.tenant_id
+				  AND (d.id = o.id
+					OR d.path LIKE replace(replace(replace(o.path, '\', '\\'), '%', '\%'), '_', '\_') || '/%' ESCAPE '\')) AS total_count
+		FROM org_units o
+		WHERE o.tenant_id = #{tenantId}
+	</select>
+
+	<insert id="insert">
+		INSERT INTO user_org_memberships (tenant_id, user_id, org_unit_id, is_primary, joined_at)
+		VALUES (
+			#{tenantId},
+			#{userId},
+			#{orgUnitId},
+			COALESCE(#{isPrimary}, FALSE),
+			COALESCE(#{joinedAt}, NOW())
+		)
+	</insert>
+
+	<insert id="insertIfAbsent">
+		INSERT INTO user_org_memberships (tenant_id, user_id, org_unit_id, is_primary, joined_at)
+		VALUES (
+			#{tenantId},
+			#{userId},
+			#{orgUnitId},
+			COALESCE(#{isPrimary}, FALSE),
+			COALESCE(#{joinedAt}, NOW())
+		)
+		ON CONFLICT (tenant_id, user_id, org_unit_id) DO NOTHING
+	</insert>
+
+	<delete id="delete">
+		DELETE FROM user_org_memberships
+		WHERE tenant_id = #{tenantId}
+		  AND user_id = #{userId}
+		  AND org_unit_id = #{orgUnitId}
+	</delete>
+
+	<select id="findOrgUnitIdsWithActiveDirectMembers" resultType="java.util.UUID">
+		SELECT DISTINCT m.org_unit_id
+		FROM user_org_memberships m
+		INNER JOIN users u
+			ON u.id = m.user_id
+			AND u.status = 'ACTIVE'
+		INNER JOIN tenant_memberships tm
+			ON tm.tenant_id = m.tenant_id
+			AND tm.user_id = m.user_id
+			AND tm.status = 'ACTIVE'
+		<if test="appId != null">
+			INNER JOIN user_app_assignments uaa
+				ON uaa.tenant_id = m.tenant_id
+				AND uaa.user_id = m.user_id
+				AND uaa.app_id = #{appId}
+		</if>
+		WHERE m.tenant_id = #{tenantId}
+	</select>
+
+</mapper>

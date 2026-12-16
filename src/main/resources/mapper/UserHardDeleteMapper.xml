@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.UserHardDeleteMapper">
+
+	<delete id="deleteUserRoles">
+		DELETE FROM user_roles WHERE user_id = #{userId}
+	</delete>
+
+	<delete id="deleteUserAppAssignments">
+		DELETE FROM user_app_assignments WHERE user_id = #{userId}
+	</delete>
+
+	<delete id="deleteUserOrgMemberships">
+		DELETE FROM user_org_memberships WHERE user_id = #{userId}
+	</delete>
+
+	<delete id="deleteTenantMemberships">
+		DELETE FROM tenant_memberships WHERE user_id = #{userId}
+	</delete>
+
+	<delete id="deleteCredentials">
+		DELETE FROM credentials WHERE user_id = #{userId}
+	</delete>
+
+	<delete id="deleteFederatedIdentities">
+		DELETE FROM federated_identities WHERE user_id = #{userId}
+	</delete>
+
+	<delete id="deleteUserExternalIds">
+		DELETE FROM user_external_ids WHERE user_id = #{userId}
+	</delete>
+
+	<delete id="deleteRefreshTokens">
+		DELETE FROM refresh_tokens WHERE user_id = #{userId}
+	</delete>
+
+	<delete id="deleteAuthorizationCodes">
+		DELETE FROM authorization_codes WHERE user_id = #{userId}
+	</delete>
+
+	<delete id="deleteAgentApiKeysOwnedBy">
+		DELETE FROM agent_api_keys WHERE user_id = #{userId}
+	</delete>
+
+	<update id="clearAgentApiKeysCreatedBy">
+		UPDATE agent_api_keys SET created_by = NULL WHERE created_by = #{userId}
+	</update>
+
+	<update id="clearAgentsUserRefs">
+		UPDATE agents
+		SET owner_user_id = CASE WHEN owner_user_id = #{userId} THEN NULL ELSE owner_user_id END,
+			acting_user_id = CASE WHEN acting_user_id = #{userId} THEN NULL ELSE acting_user_id END,
+			created_by = CASE WHEN created_by = #{userId} THEN NULL ELSE created_by END,
+			updated_at = NOW()
+		WHERE owner_user_id = #{userId}
+		   OR acting_user_id = #{userId}
+		   OR created_by = #{userId}
+	</update>
+
+	<update id="clearOrgUnitLeader">
+		UPDATE org_units SET leader_user_id = NULL, updated_at = NOW() WHERE leader_user_id = #{userId}
+	</update>
+
+	<update id="clearDingTalkImportMemberUser">
+		UPDATE dingtalk_org_import_members SET user_id = NULL, updated_at = NOW() WHERE user_id = #{userId}
+	</update>
+
+	<delete id="deleteEmailVerificationCodes">
+		DELETE FROM email_verification_codes WHERE LOWER(email) = LOWER(#{email})
+	</delete>
+
+	<update id="clearAdminAuditLogActor">
+		UPDATE admin_audit_logs SET user_id = NULL WHERE user_id = #{userId}
+	</update>
+
+	<update id="clearAuditEventActor">
+		UPDATE audit_events SET actor_user_id = NULL WHERE actor_user_id = #{userId}
+	</update>
+
+	<delete id="deleteUser">
+		DELETE FROM users WHERE id = #{userId}
+	</delete>
+</mapper>

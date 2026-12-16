@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mcpgateway.audit.ToolCallEventMapper">
+
+	<insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+		INSERT INTO tool_calls (
+			tenant_id, user_id, agent_id, agent_code, delegation_mode,
+			tool_name, arguments_json, success, error_message, jti, created_at
+		) VALUES (
+			#{tenantId}, #{userId}, #{agentId}, #{agentCode}, #{delegationMode},
+			#{toolName}, #{argumentsJson},
+			COALESCE(#{success}, TRUE), #{errorMessage}, #{jti}, COALESCE(#{createdAt}, NOW())
+		)
+	</insert>
+
+	<sql id="filters">
+		<where>
+			<if test="tenantId != null">
+				AND tenant_id = #{tenantId}
+			</if>
+			<if test="toolName != null and toolName != ''">
+				AND tool_name = #{toolName}
+			</if>
+			<if test="jti != null and jti != ''">
+				AND jti = #{jti}
+			</if>
+			<if test="success != null">
+				AND success = #{success}
+			</if>
+		</where>
+	</sql>
+
+	<select id="findRecent" resultType="com.mcpgateway.audit.ToolCallEvent">
+		SELECT id, tenant_id, user_id, agent_id, agent_code, delegation_mode,
+			   tool_name, arguments_json, success, error_message, jti, created_at
+		FROM tool_calls
+		<include refid="filters"/>
+		ORDER BY created_at DESC, id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countRecent" resultType="long">
+		SELECT COUNT(*)
+		FROM tool_calls
+		<include refid="filters"/>
+	</select>
+</mapper>

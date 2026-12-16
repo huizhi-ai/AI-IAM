@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.EmailVerificationCodeMapper">
+
+	<select id="findByEmailAndPurpose" resultType="com.iam.domain.EmailVerificationCode">
+		SELECT email, purpose, code_hash, failed_attempts, expires_at, sent_at, created_at, updated_at
+		FROM email_verification_codes
+		WHERE email = #{email}
+		  AND purpose = #{purpose}
+	</select>
+
+	<insert id="upsert">
+		INSERT INTO email_verification_codes (
+			email, purpose, code_hash, failed_attempts, expires_at, sent_at, created_at, updated_at
+		) VALUES (
+			#{email},
+			#{purpose},
+			#{codeHash},
+			0,
+			#{expiresAt},
+			#{sentAt},
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+		ON CONFLICT (email, purpose) DO UPDATE SET
+			code_hash = EXCLUDED.code_hash,
+			failed_attempts = 0,
+			expires_at = EXCLUDED.expires_at,
+			sent_at = EXCLUDED.sent_at,
+			updated_at = NOW()
+	</insert>
+
+	<delete id="deleteByEmailAndPurpose">
+		DELETE FROM email_verification_codes
+		WHERE email = #{email}
+		  AND purpose = #{purpose}
+	</delete>
+
+	<update id="incrementFailedAttempts">
+		UPDATE email_verification_codes
+		SET failed_attempts = failed_attempts + 1,
+			updated_at = NOW()
+		WHERE email = #{email}
+		  AND purpose = #{purpose}
+	</update>
+</mapper>

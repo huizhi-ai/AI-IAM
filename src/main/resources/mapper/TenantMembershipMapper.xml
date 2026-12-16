@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.TenantMembershipMapper">
+
+	<select id="findByUserId" resultType="com.iam.domain.TenantMembership">
+		SELECT tenant_id, user_id, is_primary, status, joined_at
+		FROM tenant_memberships
+		WHERE user_id = #{userId}
+	</select>
+
+	<select id="findByTenantIdAndUserId" resultType="com.iam.domain.TenantMembership">
+		SELECT tenant_id, user_id, is_primary, status, joined_at
+		FROM tenant_memberships
+		WHERE tenant_id = #{tenantId}
+		  AND user_id = #{userId}
+	</select>
+
+	<select id="countByUserId" resultType="long">
+		SELECT COUNT(*) FROM tenant_memberships WHERE user_id = #{userId}
+	</select>
+
+	<insert id="insert">
+		INSERT INTO tenant_memberships (tenant_id, user_id, is_primary, status, joined_at)
+		VALUES (
+			#{tenantId},
+			#{userId},
+			COALESCE(#{isPrimary}, FALSE),
+			COALESCE(#{status}, 'ACTIVE'),
+			COALESCE(#{joinedAt}, NOW())
+		)
+	</insert>
+
+	<!-- 只给启动引导用：把该成员身份设为 ACTIVE + 主租户，同时取消该用户其他租户上的主租户标记 -->
+	<update id="activateAsPrimary">
+		UPDATE tenant_memberships
+		SET status = 'ACTIVE',
+			is_primary = (tenant_id = #{tenantId})
+		WHERE user_id = #{userId}
+		  AND (tenant_id = #{tenantId} OR is_primary)
+	</update>
+</mapper>

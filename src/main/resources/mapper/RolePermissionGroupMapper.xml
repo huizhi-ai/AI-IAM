@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.RolePermissionGroupMapper">
+
+	<select id="findByRoleId" resultType="com.iam.domain.RolePermissionGroup">
+		SELECT role_id, group_id, granted_at
+		FROM role_permission_groups
+		WHERE role_id = #{roleId}
+	</select>
+
+	<select id="findRoleCodesByGroupId" resultType="string">
+		SELECT DISTINCT r.code
+		FROM role_permission_groups rpg
+		INNER JOIN roles r ON r.id = rpg.role_id
+		WHERE rpg.group_id = #{groupId}
+		ORDER BY r.code
+	</select>
+
+	<insert id="insert">
+		INSERT INTO role_permission_groups (role_id, group_id, granted_at)
+		VALUES (#{roleId}, #{groupId}, COALESCE(#{grantedAt}, NOW()))
+	</insert>
+
+	<delete id="deleteByRoleId">
+		DELETE FROM role_permission_groups WHERE role_id = #{roleId}
+	</delete>
+
+	<delete id="deleteByGroupId">
+		DELETE FROM role_permission_groups WHERE group_id = #{groupId}
+	</delete>
+</mapper>

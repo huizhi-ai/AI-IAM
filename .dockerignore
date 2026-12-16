@@ -1,0 +1,14 @@
+.git
+.idea
+.vscode
+target
+logs
+local
+web/node_modules
+web/dist
+*.md
+*.tar
+iam-app_*.tar
+**/*.iml
+.env
+.env.*

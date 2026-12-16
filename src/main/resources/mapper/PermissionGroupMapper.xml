@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.PermissionGroupMapper">
+
+	<sql id="groupColumns">
+		id, code, name, description, created_at, updated_at
+	</sql>
+
+	<select id="findById" resultType="com.iam.domain.PermissionGroup">
+		SELECT <include refid="groupColumns"/>
+		FROM permission_groups
+		WHERE id = #{id}
+	</select>
+
+	<select id="findByCode" resultType="com.iam.domain.PermissionGroup">
+		SELECT <include refid="groupColumns"/>
+		FROM permission_groups
+		WHERE code = #{code}
+	</select>
+
+	<select id="findAll" resultType="com.iam.domain.PermissionGroup">
+		SELECT <include refid="groupColumns"/>
+		FROM permission_groups
+		ORDER BY code
+	</select>
+
+	<select id="findPermissionsByGroupId" resultType="com.iam.domain.Permission">
+		SELECT p.id, p.code, p.name, p.kind, p.description, p.created_at, p.updated_at
+		FROM permissions p
+		INNER JOIN permission_group_items i ON i.permission_id = p.id
+		WHERE i.group_id = #{groupId}
+		ORDER BY p.code
+	</select>
+
+	<select id="findByRoleId" resultType="com.iam.domain.PermissionGroup">
+		SELECT g.id, g.code, g.name, g.description, g.created_at, g.updated_at
+		FROM permission_groups g
+		INNER JOIN role_permission_groups rpg ON rpg.group_id = g.id
+		WHERE rpg.role_id = #{roleId}
+		ORDER BY g.code
+	</select>
+
+	<insert id="insert">
+		INSERT INTO permission_groups (id, code, name, description, created_at, updated_at)
+		VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{code},
+			#{name},
+			#{description},
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<update id="update">
+		UPDATE permission_groups
+		SET name = #{name},
+			description = #{description},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<delete id="deleteItemsByGroupId">
+		DELETE FROM permission_group_items WHERE group_id = #{groupId}
+	</delete>
+
+	<insert id="insertItem">
+		INSERT INTO permission_group_items (group_id, permission_id)
+		VALUES (#{groupId}, #{permissionId})
+	</insert>
+
+	<delete id="deleteById">
+		DELETE FROM permission_groups WHERE id = #{id}
+	</delete>
+</mapper>

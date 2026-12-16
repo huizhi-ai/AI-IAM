@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.UserMapper">
+
+	<select id="findById" resultType="com.iam.domain.User">
+		SELECT id, username, display_name, email, phone, status, user_type, created_at, updated_at
+		FROM users
+		WHERE id = #{id}
+	</select>
+
+	<select id="findByUsername" resultType="com.iam.domain.User">
+		SELECT id, username, display_name, email, phone, status, user_type, created_at, updated_at
+		FROM users
+		WHERE username = #{username}
+	</select>
+
+	<!-- findByEmail 是 UserMapper 里的 default 方法：规范化后走 findAllByEmailIgnoreCase，多于一行时报错 -->
+
+	<select id="findAllByEmailIgnoreCase" resultType="com.iam.domain.User">
+		SELECT id, username, display_name, email, phone, status, user_type, created_at, updated_at
+		FROM users
+		WHERE LOWER(email) = #{email}
+		ORDER BY created_at, id
+	</select>
+
+	<select id="findAll" resultType="com.iam.domain.User">
+		SELECT DISTINCT u.id, u.username, u.display_name, u.email, u.phone, u.status, u.user_type,
+			   u.created_at, u.updated_at
+		FROM users u
+		<if test="tenantId != null">
+			INNER JOIN tenant_memberships tm ON tm.user_id = u.id
+			WHERE tm.tenant_id = #{tenantId}
+		</if>
+		ORDER BY u.created_at
+	</select>
+
+	<sql id="searchWhere">
+		<where>
+			<if test="tenantId != null">
+				u.id IN (SELECT tm.user_id FROM tenant_memberships tm WHERE tm.tenant_id = #{tenantId})
+			</if>
+			<if test="keyword != null and keyword != ''">
+				AND (
+					LOWER(u.email) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+					OR LOWER(u.username) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+					OR LOWER(u.display_name) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+					OR LOWER(COALESCE(u.phone, '')) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+				)
+			</if>
+			<if test="orgUnitId != null">
+				AND u.id IN (
+					SELECT m.user_id
+					FROM user_org_memberships m
+					JOIN org_units ou ON ou.id = m.org_unit_id
+					WHERE m.tenant_id = #{tenantId}
+					  AND (ou.id = #{orgUnitId}
+						<if test="orgPathPattern != null">OR ou.path LIKE #{orgPathPattern} ESCAPE '\'</if>)
+				)
+			</if>
+		</where>
+	</sql>
+
+	<select id="searchFiltered" resultType="com.iam.domain.User">
+		SELECT u.id, u.username, u.display_name, u.email, u.phone, u.status, u.user_type,
+			   u.created_at, u.updated_at
+		FROM users u
+		<include refid="searchWhere"/>
+		ORDER BY u.created_at
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countFiltered" resultType="long">
+		SELECT COUNT(DISTINCT u.id)
+		FROM users u
+		<include refid="searchWhere"/>
+	</select>
+
+	<sql id="activeOrgUsersWhere">
+		WHERE u.status = 'ACTIVE'
+		  AND u.id IN (
+			SELECT tm.user_id
+			FROM tenant_memberships tm
+			WHERE tm.tenant_id = #{tenantId}
+			  AND tm.status = 'ACTIVE'
+		  )
+		  AND u.id IN (
+			SELECT m.user_id
+			FROM user_org_memberships m
+			WHERE m.tenant_id = #{tenantId}
+			  AND m.org_unit_id IN
+			  <foreach collection="orgUnitIds" item="oid" open="(" separator="," close=")">#{oid}</foreach>
+		  )
+	</sql>
+
+	<select id="searchActiveUsersByOrgUnits" resultType="com.iam.dto.InternalOrgUserItem">
+		SELECT u.id, u.email
+		FROM users u
+		<include refid="activeOrgUsersWhere"/>
+		ORDER BY u.created_at, u.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countActiveIdsByOrgUnits" resultType="long">
+		SELECT COUNT(DISTINCT u.id)
+		FROM users u
+		<include refid="activeOrgUsersWhere"/>
+	</select>
+
+	<insert id="insert">
+		INSERT INTO users (id, username, display_name, email, phone, status, user_type, created_at, updated_at)
+		VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{username},
+			#{displayName},
+			#{email},
+			#{phone},
+			COALESCE(#{status}, 'ACTIVE'),
+			COALESCE(#{userType}, 'HUMAN'),
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<update id="update">
+		UPDATE users
+		SET username = #{username},
+			display_name = #{displayName},
+			email = #{email},
+			phone = #{phone},
+			status = #{status},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<update id="updateStatus">
+		UPDATE users
+		SET status = #{status},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<!-- 只给启动引导（SystemAdminBootstrap）用；普通 update 不写 user_type，管理接口改不了账号类型 -->
+	<update id="updateUserType">
+		UPDATE users
+		SET user_type = #{userType},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<update id="fillPhoneIfBlank">
+		UPDATE users
+		SET phone = #{phone},
+			updated_at = NOW()
+		WHERE id = #{id}
+		  AND (phone IS NULL OR BTRIM(phone) = '')
+	</update>
+</mapper>

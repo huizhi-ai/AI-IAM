@@ -1,0 +1,21 @@
+# Integration tests: local Postgres (same defaults as application.yml).
+# Requires: docker compose up -d (or any Postgres on 127.0.0.1:15432/iam).
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:15432/iam}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: "${SPRING_DATASOURCE_PASSWORD:change-me}"
+  flyway:
+    enabled: true
+  mail:
+    username: integration-test@example.com
+
+iam:
+  platform-admin-emails:
+  internal-api-key: integration-internal-key
+
+logging:
+  level:
+    com.iam: INFO
+    org.flywaydb: WARN

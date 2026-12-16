@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.AuditEventMapper">
+
+	<insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+		INSERT INTO audit_events (
+			tenant_id, event_type, actor_user_id, client_id, success, ip_address, user_agent, detail, created_at
+		) VALUES (
+			#{tenantId},
+			#{eventType},
+			#{actorUserId},
+			#{clientId},
+			COALESCE(#{success}, TRUE),
+			#{ipAddress},
+			#{userAgent},
+			CAST(#{detail} AS jsonb),
+			COALESCE(#{createdAt}, NOW())
+		)
+	</insert>
+
+	<sql id="eventFilters">
+		<where>
+			<if test="tenantId != null">
+				AND ae.tenant_id = #{tenantId}
+			</if>
+			<if test="eventType != null and eventType != ''">
+				AND ae.event_type = #{eventType}
+			</if>
+			<if test="success != null">
+				AND ae.success = #{success}
+			</if>
+		</where>
+	</sql>
+
+	<select id="findRecent" resultType="com.iam.dto.AuditEventResponse">
+		SELECT ae.id,
+			   ae.tenant_id,
+			   t.code AS tenant_code,
+			   ae.event_type,
+			   ae.actor_user_id,
+			   u.display_name AS actor_display_name,
+			   u.username AS actor_username,
+			   ae.client_id,
+			   ae.success,
+			   ae.ip_address,
+			   ae.user_agent,
+			   ae.detail::text AS detail,
+			   ae.created_at
+		FROM audit_events ae
+		LEFT JOIN tenants t ON t.id = ae.tenant_id
+		LEFT JOIN users u ON u.id = ae.actor_user_id
+		<include refid="eventFilters"/>
+		ORDER BY ae.created_at DESC, ae.id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countRecent" resultType="long">
+		SELECT COUNT(*)
+		FROM audit_events ae
+		<include refid="eventFilters"/>
+	</select>
+</mapper>

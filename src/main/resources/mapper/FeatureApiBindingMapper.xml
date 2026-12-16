@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.FeatureApiBindingMapper">
+
+	<select id="findApisBySourceId" resultType="com.iam.domain.Permission">
+		SELECT p.id, p.code, p.name, p.kind, p.app_code, p.description, p.created_at, p.updated_at
+		FROM permissions p
+		INNER JOIN feature_api_bindings b ON b.api_permission_id = p.id
+		WHERE b.source_permission_id = #{sourcePermissionId}
+		ORDER BY p.code
+	</select>
+
+	<select id="findSourcesByApiId" resultType="com.iam.domain.Permission">
+		SELECT p.id, p.code, p.name, p.kind, p.app_code, p.description, p.created_at, p.updated_at
+		FROM permissions p
+		INNER JOIN feature_api_bindings b ON b.source_permission_id = p.id
+		WHERE b.api_permission_id = #{apiPermissionId}
+		ORDER BY p.code
+	</select>
+
+	<select id="findAllSourceApiCodes" resultType="com.iam.dto.PermissionCatalogLink">
+		SELECT b.source_permission_id AS permission_id, p.code AS code
+		FROM feature_api_bindings b
+		INNER JOIN permissions p ON p.id = b.api_permission_id
+		ORDER BY p.code
+	</select>
+
+	<delete id="deleteBySourceId">
+		DELETE FROM feature_api_bindings WHERE source_permission_id = #{sourcePermissionId}
+	</delete>
+
+	<insert id="insert">
+		INSERT INTO feature_api_bindings (source_permission_id, api_permission_id)
+		VALUES (#{sourcePermissionId}, #{apiPermissionId})
+	</insert>
+</mapper>

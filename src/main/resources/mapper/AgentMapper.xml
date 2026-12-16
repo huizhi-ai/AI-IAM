@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.AgentMapper">
+
+	<sql id="cols">
+		id, tenant_id, code, name, description, owner_user_id, delegation_mode,
+		acting_user_id, allowed_audiences, max_scopes, status, created_by, created_at, updated_at
+	</sql>
+
+	<select id="findById" resultType="com.iam.domain.Agent">
+		SELECT <include refid="cols"/>
+		FROM agents
+		WHERE id = #{id}
+	</select>
+
+	<select id="findByTenantIdAndCode" resultType="com.iam.domain.Agent">
+		SELECT <include refid="cols"/>
+		FROM agents
+		WHERE tenant_id = #{tenantId}
+		  AND code = #{code}
+	</select>
+
+	<select id="findByTenantId" resultType="com.iam.domain.Agent">
+		SELECT <include refid="cols"/>
+		FROM agents
+		WHERE tenant_id = #{tenantId}
+		ORDER BY created_at DESC
+	</select>
+
+	<insert id="insert">
+		INSERT INTO agents (
+			id, tenant_id, code, name, description, owner_user_id, delegation_mode,
+			acting_user_id, allowed_audiences, max_scopes, status, created_by, created_at, updated_at
+		) VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{tenantId}, #{code}, #{name}, #{description}, #{ownerUserId},
+			COALESCE(#{delegationMode}, 'ON_BEHALF_OF'),
+			#{actingUserId},
+			COALESCE(#{allowedAudiences}, 'ai,mcp'),
+			#{maxScopes},
+			COALESCE(#{status}, 'ACTIVE'),
+			#{createdBy},
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<update id="update">
+		UPDATE agents
+		SET name = #{name},
+			description = #{description},
+			owner_user_id = #{ownerUserId},
+			delegation_mode = #{delegationMode},
+			acting_user_id = #{actingUserId},
+			allowed_audiences = #{allowedAudiences},
+			max_scopes = #{maxScopes},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<update id="updateStatus">
+		UPDATE agents
+		SET status = #{status},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<delete id="deleteById">
+		DELETE FROM agents
+		WHERE id = #{id}
+	</delete>
+</mapper>

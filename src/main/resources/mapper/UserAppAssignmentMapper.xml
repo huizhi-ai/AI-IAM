@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.UserAppAssignmentMapper">
+
+	<select id="findByTenantIdAndUserIdAndAppId" resultType="com.iam.domain.UserAppAssignment">
+		SELECT tenant_id, user_id, app_id, granted_at
+		FROM user_app_assignments
+		WHERE tenant_id = #{tenantId}
+		  AND user_id = #{userId}
+		  AND app_id = #{appId}
+	</select>
+
+	<select id="findAssignedAppsByTenantIdAndUserId" resultType="com.iam.domain.App">
+		SELECT a.id, a.tenant_id, a.code, a.name, a.description,
+		       a.icon_url, a.sort_order, a.enabled, a.created_at, a.updated_at
+		FROM apps a
+		INNER JOIN user_app_assignments uaa
+			ON uaa.app_id = a.id
+			AND uaa.tenant_id = a.tenant_id
+		WHERE uaa.tenant_id = #{tenantId}
+		  AND uaa.user_id = #{userId}
+		  AND a.enabled = TRUE
+		ORDER BY a.sort_order, a.code
+	</select>
+
+	<select id="findAssignedAppCodesByUserId" resultType="java.lang.String">
+		SELECT a.code
+		FROM apps a
+		INNER JOIN user_app_assignments uaa
+			ON uaa.app_id = a.id
+			AND uaa.tenant_id = a.tenant_id
+		WHERE uaa.user_id = #{userId}
+		ORDER BY a.code
+	</select>
+
+	<select id="findAssignedAppDetailsByUserId" resultType="com.iam.dto.AssignedAppResponse">
+		SELECT a.tenant_id AS tenant_id, t.code AS tenant_code, t.name AS tenant_name,
+		       a.id AS app_id, a.code AS app_code, a.name AS app_name
+		FROM apps a
+		INNER JOIN user_app_assignments uaa
+			ON uaa.app_id = a.id
+			AND uaa.tenant_id = a.tenant_id
+		INNER JOIN tenants t ON t.id = a.tenant_id
+		WHERE uaa.user_id = #{userId}
+		ORDER BY t.code, a.code
+	</select>
+
+	<insert id="insert">
+		INSERT INTO user_app_assignments (tenant_id, user_id, app_id, granted_at)
+		VALUES (#{tenantId}, #{userId}, #{appId}, COALESCE(#{grantedAt}, NOW()))
+	</insert>
+
+	<delete id="delete">
+		DELETE FROM user_app_assignments
+		WHERE tenant_id = #{tenantId}
+		  AND user_id = #{userId}
+		  AND app_id = #{appId}
+	</delete>
+
+	<select id="findAssignedUserIds" resultType="java.util.UUID">
+		SELECT uaa.user_id
+		FROM user_app_assignments uaa
+		INNER JOIN tenant_memberships tm
+			ON tm.tenant_id = uaa.tenant_id AND tm.user_id = uaa.user_id AND tm.status = 'ACTIVE'
+		INNER JOIN users u
+			ON u.id = uaa.user_id AND u.status = 'ACTIVE'
+		WHERE uaa.tenant_id = #{tenantId}
+		  AND uaa.app_id = #{appId}
+	</select>
+</mapper>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.TenantMapper">
+
+	<select id="findById" resultType="com.iam.domain.Tenant">
+		SELECT id, code, name, status, created_at, updated_at
+		FROM tenants
+		WHERE id = #{id}
+	</select>
+
+	<select id="findByCode" resultType="com.iam.domain.Tenant">
+		SELECT id, code, name, status, created_at, updated_at
+		FROM tenants
+		WHERE code = #{code}
+	</select>
+
+	<select id="findAll" resultType="com.iam.domain.Tenant">
+		SELECT id, code, name, status, created_at, updated_at
+		FROM tenants
+		ORDER BY created_at
+	</select>
+
+	<insert id="insert">
+		INSERT INTO tenants (id, code, name, status, created_at, updated_at)
+		VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{code},
+			#{name},
+			COALESCE(#{status}, 'ACTIVE'),
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<update id="update">
+		UPDATE tenants
+		SET code = #{code},
+			name = #{name},
+			status = #{status},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<update id="updateStatus">
+		UPDATE tenants
+		SET status = #{status},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+</mapper>

@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.DingTalkUserMapper">
+
+	<sql id="columns">
+		id, ding_userid, union_id, open_id, name, mobile, email, org_email, job_number,
+		title, avatar, hired_date, ding_active, admin, boss, manager_userid, status, remark,
+		synced_at, created_at, updated_at
+	</sql>
+
+	<sql id="queryWhere">
+		<where>
+			<if test="dingUserids != null and dingUserids.size() &gt; 0">
+				AND ding_userid IN
+				<foreach collection="dingUserids" item="id" open="(" separator="," close=")">
+					#{id}
+				</foreach>
+			</if>
+			<if test="unionIds != null and unionIds.size() &gt; 0">
+				AND union_id IN
+				<foreach collection="unionIds" item="id" open="(" separator="," close=")">
+					#{id}
+				</foreach>
+			</if>
+			<if test="mobiles != null and mobiles.size() &gt; 0">
+				AND mobile IN
+				<foreach collection="mobiles" item="m" open="(" separator="," close=")">
+					#{m}
+				</foreach>
+			</if>
+			<if test="emails != null and emails.size() &gt; 0">
+				AND LOWER(email) IN
+				<foreach collection="emails" item="e" open="(" separator="," close=")">
+					LOWER(#{e})
+				</foreach>
+			</if>
+			<if test="orgEmails != null and orgEmails.size() &gt; 0">
+				AND LOWER(org_email) IN
+				<foreach collection="orgEmails" item="e" open="(" separator="," close=")">
+					LOWER(#{e})
+				</foreach>
+			</if>
+			<if test="jobNumbers != null and jobNumbers.size() &gt; 0">
+				AND job_number IN
+				<foreach collection="jobNumbers" item="j" open="(" separator="," close=")">
+					#{j}
+				</foreach>
+			</if>
+			<if test="names != null and names.size() &gt; 0">
+				AND name IN
+				<foreach collection="names" item="n" open="(" separator="," close=")">
+					#{n}
+				</foreach>
+			</if>
+			<if test="statuses != null and statuses.size() &gt; 0">
+				AND status IN
+				<foreach collection="statuses" item="s" open="(" separator="," close=")">
+					#{s}
+				</foreach>
+			</if>
+			<if test="keyword != null and keyword != ''">
+				AND (
+					LOWER(name) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+					OR LOWER(COALESCE(mobile, '')) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+					OR LOWER(COALESCE(email, '')) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+					OR LOWER(COALESCE(org_email, '')) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+					OR LOWER(COALESCE(job_number, '')) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+					OR LOWER(ding_userid) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+				)
+			</if>
+		</where>
+	</sql>
+
+	<select id="selectByQuery" resultType="com.iam.domain.DingTalkUser">
+		SELECT <include refid="columns"/>
+		FROM dingtalk_users
+		<include refid="queryWhere"/>
+		ORDER BY name, ding_userid
+		<if test="limit != null">
+			LIMIT #{limit}
+			<if test="offset != null">
+				OFFSET #{offset}
+			</if>
+		</if>
+	</select>
+
+	<select id="countByQuery" resultType="long">
+		SELECT COUNT(*)
+		FROM dingtalk_users
+		<include refid="queryWhere"/>
+	</select>
+
+	<insert id="insert">
+		INSERT INTO dingtalk_users (
+			id, ding_userid, union_id, open_id, name, mobile, email, org_email, job_number,
+			title, avatar, hired_date, ding_active, admin, boss, manager_userid, status, remark,
+			synced_at, created_at, updated_at
+		) VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{dingUserid},
+			#{unionId},
+			#{openId},
+			#{name},
+			#{mobile},
+			#{email},
+			#{orgEmail},
+			#{jobNumber},
+			#{title},
+			#{avatar},
+			#{hiredDate},
+			#{dingActive},
+			#{admin},
+			#{boss},
+			#{managerUserid},
+			COALESCE(#{status}, 'ACTIVE'),
+			#{remark},
+			#{syncedAt},
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<update id="updateByQuery">
+		UPDATE dingtalk_users
+		<set>
+			<if test="unionId != null">union_id = #{unionId},</if>
+			<if test="hasClearUnionId">union_id = #{clearUnionId,jdbcType=VARCHAR},</if>
+			<if test="openId != null">open_id = #{openId},</if>
+			<if test="hasClearOpenId">open_id = #{clearOpenId,jdbcType=VARCHAR},</if>
+			<if test="name != null">name = #{name},</if>
+			<if test="hasClearName">name = #{clearName,jdbcType=VARCHAR},</if>
+			<if test="mobile != null">mobile = #{mobile},</if>
+			<if test="hasClearMobile">mobile = #{clearMobile,jdbcType=VARCHAR},</if>
+			<if test="email != null">email = #{email},</if>
+			<if test="hasClearEmail">email = #{clearEmail,jdbcType=VARCHAR},</if>
+			<if test="orgEmail != null">org_email = #{orgEmail},</if>
+			<if test="hasClearOrgEmail">org_email = #{clearOrgEmail,jdbcType=VARCHAR},</if>
+			<if test="jobNumber != null">job_number = #{jobNumber},</if>
+			<if test="hasClearJobNumber">job_number = #{clearJobNumber,jdbcType=VARCHAR},</if>
+			<if test="title != null">title = #{title},</if>
+			<if test="hasClearTitle">title = #{clearTitle,jdbcType=VARCHAR},</if>
+			<if test="avatar != null">avatar = #{avatar},</if>
+			<if test="hasClearAvatar">avatar = #{clearAvatar,jdbcType=VARCHAR},</if>
+			<if test="hiredDate != null">hired_date = #{hiredDate},</if>
+			<if test="hasClearHiredDate">hired_date = #{clearHiredDate,jdbcType=VARCHAR},</if>
+			<if test="dingActive != null">ding_active = #{dingActive},</if>
+			<if test="admin != null">admin = #{admin},</if>
+			<if test="boss != null">boss = #{boss},</if>
+			<if test="managerUserid != null">manager_userid = #{managerUserid},</if>
+			<if test="hasClearManagerUserid">manager_userid = #{clearManagerUserid,jdbcType=VARCHAR},</if>
+			<if test="status != null">status = #{status},</if>
+			<if test="remark != null">remark = #{remark},</if>
+			<if test="hasClearRemark">remark = #{clearRemark,jdbcType=VARCHAR},</if>
+			<if test="syncedAt != null">synced_at = #{syncedAt},</if>
+			updated_at = NOW()
+		</set>
+		WHERE ding_userid = #{dingUserid}
+	</update>
+
+	<update id="disableMissing">
+		UPDATE dingtalk_users
+		SET status = 'DISABLED',
+			remark = #{remark},
+			updated_at = NOW()
+		WHERE status = 'ACTIVE'
+		<if test="activeDingUserids != null and activeDingUserids.size() &gt; 0">
+			AND ding_userid NOT IN
+			<foreach collection="activeDingUserids" item="id" open="(" separator="," close=")">
+				#{id}
+			</foreach>
+		</if>
+	</update>
+</mapper>

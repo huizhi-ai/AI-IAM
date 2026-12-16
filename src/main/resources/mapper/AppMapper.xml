@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.AppMapper">
+
+	<select id="findById" resultType="com.iam.domain.App">
+		SELECT id, tenant_id, code, name, description, icon_url,
+			   sort_order, enabled, created_at, updated_at
+		FROM apps
+		WHERE id = #{id}
+	</select>
+
+	<select id="findByTenantIdAndCode" resultType="com.iam.domain.App">
+		SELECT id, tenant_id, code, name, description, icon_url,
+			   sort_order, enabled, created_at, updated_at
+		FROM apps
+		WHERE tenant_id = #{tenantId}
+		  AND code = #{code}
+	</select>
+
+	<select id="findByTenantId" resultType="com.iam.domain.App">
+		SELECT id, tenant_id, code, name, description, icon_url,
+			   sort_order, enabled, created_at, updated_at
+		FROM apps
+		WHERE tenant_id = #{tenantId}
+		ORDER BY sort_order, code
+	</select>
+
+	<select id="findEnabledByTenantId" resultType="com.iam.domain.App">
+		SELECT id, tenant_id, code, name, description, icon_url,
+			   sort_order, enabled, created_at, updated_at
+		FROM apps
+		WHERE tenant_id = #{tenantId}
+		  AND enabled = TRUE
+		ORDER BY sort_order, code
+	</select>
+
+	<select id="findAll" resultType="com.iam.domain.App">
+		SELECT id, tenant_id, code, name, description, icon_url,
+			   sort_order, enabled, created_at, updated_at
+		FROM apps
+		ORDER BY tenant_id, sort_order, code
+	</select>
+
+	<select id="existsByCode" resultType="boolean">
+		SELECT EXISTS(SELECT 1 FROM apps WHERE code = #{code})
+	</select>
+
+	<insert id="insert">
+		<!-- permission_prefix 在删列前仍写入 code，兼容 NOT NULL 历史库与旧实例读列 -->
+		INSERT INTO apps (
+			id, tenant_id, code, name, permission_prefix, description, icon_url,
+			sort_order, enabled, created_at, updated_at
+		) VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{tenantId},
+			#{code},
+			#{name},
+			#{code},
+			#{description},
+			#{iconUrl},
+			COALESCE(#{sortOrder}, 0),
+			COALESCE(#{enabled}, TRUE),
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<update id="update">
+		UPDATE apps
+		SET code = #{code},
+			name = #{name},
+			description = #{description},
+			icon_url = #{iconUrl},
+			sort_order = #{sortOrder},
+			enabled = #{enabled},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<update id="updateEnabled">
+		UPDATE apps
+		SET enabled = #{enabled},
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+</mapper>

@@ -1,0 +1,38 @@
+# 生产机编排。yml 永远引用 iam-app:latest。
+# 版本由 scripts/build-prod.sh 在 load 后打到 latest 的 OCI label。
+#
+#   cp docker/env.prod.example /opt/iam/.env
+#   # compose 与 .env 同目录；build-prod.sh 的 ENV_FILE 可仍指向该 .env
+name: iam
+
+services:
+  app:
+    image: iam-app:latest
+    container_name: iam
+    restart: unless-stopped
+    env_file:
+      - .env
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      JAVA_TOOL_OPTIONS: >
+        -Xms128m
+        -Xmx512m
+        -XX:MaxMetaspaceSize=192m
+        -XX:MaxDirectMemorySize=128m
+        -XX:+UseParallelGC
+        -XX:+HeapDumpOnOutOfMemoryError
+        -XX:+ExitOnOutOfMemoryError
+        -XX:HeapDumpPath=/var/log/oom.hprof
+        -Xlog:gc*:file=/var/log/gc/gc-%t.log:time,uptime,level,tags:filecount=5,filesize=20M
+        -Dfile.encoding=UTF-8
+        -Dsun.stdout.encoding=UTF-8
+        -Dsun.stderr.encoding=UTF-8
+      LOG_PATH: /var/log/iam
+    ports:
+      - "8010:8010"
+    volumes:
+      - /data/iam/app-logs:/var/log/

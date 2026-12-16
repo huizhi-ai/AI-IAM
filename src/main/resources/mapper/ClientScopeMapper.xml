@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.ClientScopeMapper">
+
+	<select id="findByClientId" resultType="com.iam.domain.ClientScope">
+		SELECT client_id, permission_id, created_at
+		FROM client_scopes
+		WHERE client_id = #{clientId}
+	</select>
+
+	<insert id="insert">
+		INSERT INTO client_scopes (client_id, permission_id, created_at)
+		VALUES (#{clientId}, #{permissionId}, COALESCE(#{createdAt}, NOW()))
+	</insert>
+
+	<delete id="delete">
+		DELETE FROM client_scopes
+		WHERE client_id = #{clientId}
+		  AND permission_id = #{permissionId}
+	</delete>
+
+	<delete id="deleteByClientId">
+		DELETE FROM client_scopes
+		WHERE client_id = #{clientId}
+	</delete>
+</mapper>

@@ -1,0 +1,102 @@
+package com.iam.security;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.iam.domain.Agent;
+import com.iam.domain.Permission;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/**
+ * 拦截器验活状态的 10 秒本地缓存。jti 黑名单不在这里缓存否定结果，避免登出延迟生效。
+ */
+@Component
+public class PrincipalLiveCache {
+
+	private static final String MISSING = "__missing__";
+	private static final String GATEWAY_SCOPES_KEY = "all";
+	private static final Duration TTL = Duration.ofSeconds(10);
+
+	private final Cache<UUID, String> userStatus;
+	private final Cache<UUID, String> tenantStatus;
+	private final Cache<String, String> membershipStatus;
+	private final Cache<UUID, String> agentStatus;
+	private final Cache<UUID, Optional<Agent>> agentCache;
+	private final Cache<String, List<Permission>> gatewayScopesCache;
+
+	public PrincipalLiveCache() {
+		this.userStatus = Caffeine.newBuilder().expireAfterWrite(TTL).maximumSize(50_000).build();
+		this.tenantStatus = Caffeine.newBuilder().expireAfterWrite(TTL).maximumSize(10_000).build();
+		this.membershipStatus = Caffeine.newBuilder().expireAfterWrite(TTL).maximumSize(50_000).build();
+		this.agentStatus = Caffeine.newBuilder().expireAfterWrite(TTL).maximumSize(20_000).build();
+		this.agentCache = Caffeine.newBuilder().expireAfterWrite(TTL).maximumSize(20_000).build();
+		this.gatewayScopesCache = Caffeine.newBuilder().expireAfterWrite(TTL).maximumSize(8).build();
+	}
+
+	public String userStatus(UUID userId, Supplier<String> loader) {
+		return unwrap(userStatus.get(userId, id -> wrap(loader.get())));
+	}
+
+	public String tenantStatus(UUID tenantId, Supplier<String> loader) {
+		return unwrap(tenantStatus.get(tenantId, id -> wrap(loader.get())));
+	}
+
+	public String membershipStatus(UUID tenantId, UUID userId, Supplier<String> loader) {
+		return unwrap(membershipStatus.get(tenantId + ":" + userId, id -> wrap(loader.get())));
+	}
+
+	public String agentStatus(UUID agentId, Supplier<String> loader) {
+		return unwrap(agentStatus.get(agentId, id -> wrap(loader.get())));
+	}
+
+	public Agent agent(UUID agentId, Supplier<Agent> loader) {
+		if (agentId == null) {
+			return null;
+		}
+		return agentCache.get(agentId, id -> Optional.ofNullable(loader.get())).orElse(null);
+	}
+
+	public List<Permission> gatewayScopes(Supplier<List<Permission>> loader) {
+		List<Permission> rows = gatewayScopesCache.get(GATEWAY_SCOPES_KEY, k -> {
+			List<Permission> loaded = loader.get();
+			return loaded == null ? List.of() : List.copyOf(loaded);
+		});
+		return rows == null ? List.of() : rows;
+	}
+
+	public void invalidateUser(UUID userId) {
+		if (userId != null) {
+			userStatus.invalidate(userId);
+		}
+	}
+
+	public void invalidateTenant(UUID tenantId) {
+		if (tenantId != null) {
+			tenantStatus.invalidate(tenantId);
+		}
+	}
+
+	public void invalidateAgent(UUID agentId) {
+		if (agentId != null) {
+			agentStatus.invalidate(agentId);
+			agentCache.invalidate(agentId);
+		}
+	}
+
+	public void invalidateGatewayScopes() {
+		gatewayScopesCache.invalidateAll();
+	}
+
+	private static String wrap(String value) {
+		return value == null ? MISSING : value;
+	}
+
+	private static String unwrap(String value) {
+		return MISSING.equals(value) ? null : value;
+	}
+}

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.FederatedIdentityMapper">
+
+	<select id="findByProviderAndSubject" resultType="com.iam.domain.FederatedIdentity">
+		SELECT id, user_id, provider, subject, email, profile_snapshot::text AS profile_snapshot,
+			   created_at, updated_at
+		FROM federated_identities
+		WHERE provider = #{provider}
+		  AND subject = #{subject}
+	</select>
+
+	<select id="findProvidersByUserIds" resultType="com.iam.domain.FederatedIdentity">
+		SELECT user_id, provider
+		FROM federated_identities
+		WHERE user_id IN
+		<foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+		  AND provider IN ('DINGTALK', 'FXIAOKE')
+	</select>
+
+	<select id="findByUserId" resultType="com.iam.domain.FederatedIdentity">
+		SELECT id, user_id, provider, subject, email, profile_snapshot::text AS profile_snapshot,
+			   created_at, updated_at
+		FROM federated_identities
+		WHERE user_id = #{userId}
+	</select>
+
+	<insert id="insert">
+		INSERT INTO federated_identities (
+			id, user_id, provider, subject, email, profile_snapshot, created_at, updated_at
+		) VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{userId},
+			#{provider},
+			#{subject},
+			#{email},
+			CAST(#{profileSnapshot} AS jsonb),
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<update id="updateProfile">
+		UPDATE federated_identities
+		SET email = COALESCE(#{email}, email),
+			profile_snapshot = CAST(#{profileSnapshot} AS jsonb),
+			updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<delete id="deleteByUserIdAndProvider">
+		DELETE FROM federated_identities
+		WHERE user_id = #{userId}
+		  AND provider = #{provider}
+	</delete>
+</mapper>

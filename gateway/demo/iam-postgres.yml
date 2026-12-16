@@ -1,0 +1,17 @@
+# PoC 专用库，避免占用业务已占用的 15432。
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: demo-iam-poc-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: iam
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: changeme
+    ports:
+      - "25432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d iam"]
+      interval: 3s
+      timeout: 5s
+      retries: 20

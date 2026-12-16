@@ -1,0 +1,24 @@
+# 生产 profile。启动时 IamStartupValidator 会拒绝：
+#   默认 IAM_JWT_SECRET、空 IAM_INTERNAL_API_KEY、空 RSA PEM、
+#   默认 OAuth client secret、以及 IAM_DEV_ADMIN_PASSWORD。
+# 示例应用/网关不要拉 JWKS；RSA 密钥只留在 IAM 进程内（当前代码在 prod 下仍要求配 PEM）。
+iam:
+  dingtalk:
+    enabled: ${IAM_DINGTALK_SSO_ENABLED:false}
+    client-id: ${DINGTALK_CLIENT_ID:}
+    public-base-url: ${IAM_DINGTALK_PUBLIC_BASE_URL:https://iam.example.com}
+    redirect-path: ${IAM_DINGTALK_REDIRECT_PATH:/api/v1/auth/sso/dingtalk/callback}
+    success-redirect-url: ${IAM_DINGTALK_SUCCESS_REDIRECT_URL:https://iam.example.com/}
+    error-redirect-url: ${IAM_DINGTALK_ERROR_REDIRECT_URL:https://iam.example.com/login}
+    org-sync-enabled: ${IAM_DINGTALK_ORG_SYNC_ENABLED:false}
+
+management:
+  health:
+    mail:
+      enabled: true
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

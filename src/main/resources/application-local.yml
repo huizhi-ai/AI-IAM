@@ -1,0 +1,34 @@
+# 本机 / 非 prod。真实密码通过环境变量或 docker/.env.local 注入。
+# 机器私有覆盖仍可用 local/application-local.yml（整个 local/ 已被 gitignore）。
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:15432/iam-local}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: "${SPRING_DATASOURCE_PASSWORD:}"
+
+iam:
+  issuer: ${IAM_ISSUER:http://localhost:8010}
+  jwt-secret: ${IAM_JWT_SECRET:iam-local-hs256-secret-change-me-32b!!}
+  jwt-private-key-pem: ${IAM_JWT_PRIVATE_KEY_PEM:}
+  jwt-public-key-pem: ${IAM_JWT_PUBLIC_KEY_PEM:}
+  platform-admin-emails: ${IAM_PLATFORM_ADMIN_EMAILS:admin@local.test}
+  dev-admin-password: ${IAM_DEV_ADMIN_PASSWORD:}
+  internal-api-key: ${IAM_INTERNAL_API_KEY:local-internal-key}
+  oauth:
+    default-tenant-code: ${IAM_OAUTH_DEFAULT_TENANT_CODE:demo}
+    ai-gateway-client-secret: ${IAM_OAUTH_AI_GATEWAY_CLIENT_SECRET:changeme-ai-gateway}
+    mcp-gateway-client-secret: ${IAM_OAUTH_MCP_GATEWAY_CLIENT_SECRET:changeme-mcp-gateway}
+  dingtalk:
+    enabled: ${IAM_DINGTALK_SSO_ENABLED:true}
+    client-id: ${DINGTALK_CLIENT_ID:}
+    client-secret: ${DINGTALK_CLIENT_SECRET:}
+    public-base-url: ${IAM_DINGTALK_PUBLIC_BASE_URL:http://localhost:4000}
+    redirect-path: ${IAM_DINGTALK_REDIRECT_PATH:/api/v1/auth/sso/dingtalk/callback}
+    success-redirect-url: ${IAM_DINGTALK_SUCCESS_REDIRECT_URL:http://localhost:8011/}
+    error-redirect-url: ${IAM_DINGTALK_ERROR_REDIRECT_URL:http://localhost:8011/login}
+    default-app: ${IAM_DINGTALK_DEFAULT_APP:demo}
+
+management:
+  health:
+    mail:
+      enabled: false

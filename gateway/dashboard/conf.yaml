@@ -1,0 +1,28 @@
+#
+# APISIX Dashboard (manager-api) — 仅作本地排障用，docker-compose 默认不启动且仅绑 127.0.0.1
+#
+conf:
+  listen:
+    host: 0.0.0.0
+    port: 9000
+  allow_list:
+    - 127.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+  etcd:
+    endpoints:
+      - etcd:2379
+    prefix: /apisix
+  log:
+    error_log:
+      level: warn
+      file_path: logs/error.log
+    access_log:
+      file_path: logs/access.log
+
+authentication:
+  secret: change-me-apisix-dashboard-jwt-secret
+  expire_time: 3600
+  users:
+    - username: admin
+      password: change-me-dashboard-password

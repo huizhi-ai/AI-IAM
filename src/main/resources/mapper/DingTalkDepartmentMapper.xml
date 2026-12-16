@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.DingTalkDepartmentMapper">
+
+	<sql id="columns">
+		id, ding_dept_id, parent_ding_dept_id, name, dept_order, manager_userids, status, remark,
+		synced_at, created_at, updated_at
+	</sql>
+
+	<sql id="queryWhere">
+		<where>
+			<if test="dingDeptIds != null and dingDeptIds.size() &gt; 0">
+				AND ding_dept_id IN
+				<foreach collection="dingDeptIds" item="id" open="(" separator="," close=")">
+					#{id}
+				</foreach>
+			</if>
+			<if test="parentDingDeptIds != null and parentDingDeptIds.size() &gt; 0">
+				AND parent_ding_dept_id IN
+				<foreach collection="parentDingDeptIds" item="id" open="(" separator="," close=")">
+					#{id}
+				</foreach>
+			</if>
+			<if test="names != null and names.size() &gt; 0">
+				AND name IN
+				<foreach collection="names" item="n" open="(" separator="," close=")">
+					#{n}
+				</foreach>
+			</if>
+			<if test="statuses != null and statuses.size() &gt; 0">
+				AND status IN
+				<foreach collection="statuses" item="s" open="(" separator="," close=")">
+					#{s}
+				</foreach>
+			</if>
+			<if test="keyword != null and keyword != ''">
+				AND LOWER(name) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+			</if>
+		</where>
+	</sql>
+
+	<select id="selectByQuery" resultType="com.iam.domain.DingTalkDepartment">
+		SELECT <include refid="columns"/>
+		FROM dingtalk_departments
+		<include refid="queryWhere"/>
+		ORDER BY dept_order, ding_dept_id
+		<if test="limit != null">
+			LIMIT #{limit}
+			<if test="offset != null">
+				OFFSET #{offset}
+			</if>
+		</if>
+	</select>
+
+	<select id="countByQuery" resultType="long">
+		SELECT COUNT(*)
+		FROM dingtalk_departments
+		<include refid="queryWhere"/>
+	</select>
+
+	<insert id="insert">
+		INSERT INTO dingtalk_departments (
+			id, ding_dept_id, parent_ding_dept_id, name, dept_order, manager_userids, status, remark,
+			synced_at, created_at, updated_at
+		) VALUES (
+			COALESCE(#{id}, gen_random_uuid()),
+			#{dingDeptId},
+			#{parentDingDeptId},
+			#{name},
+			COALESCE(#{deptOrder}, 0),
+			#{managerUserids},
+			COALESCE(#{status}, 'ACTIVE'),
+			#{remark},
+			#{syncedAt},
+			COALESCE(#{createdAt}, NOW()),
+			COALESCE(#{updatedAt}, NOW())
+		)
+	</insert>
+
+	<update id="updateByQuery">
+		UPDATE dingtalk_departments
+		<set>
+			<if test="parentDingDeptId != null">parent_ding_dept_id = #{parentDingDeptId},</if>
+			<if test="hasClearParentDingDeptId">parent_ding_dept_id = #{clearParentDingDeptId,jdbcType=BIGINT},</if>
+			<if test="name != null">name = #{name},</if>
+			<if test="hasClearName">name = #{clearName,jdbcType=VARCHAR},</if>
+			<if test="deptOrder != null">dept_order = #{deptOrder},</if>
+			<if test="managerUserids != null">manager_userids = #{managerUserids},</if>
+			<if test="status != null">status = #{status},</if>
+			<if test="remark != null">remark = #{remark},</if>
+			<if test="hasClearRemark">remark = #{clearRemark,jdbcType=VARCHAR},</if>
+			<if test="syncedAt != null">synced_at = #{syncedAt},</if>
+			updated_at = NOW()
+		</set>
+		WHERE ding_dept_id = #{dingDeptId}
+	</update>
+
+	<!-- 本地有、本次同步未出现的部门：标记 DISABLED（不物理删除）。active 为空时禁用全部 ACTIVE。 -->
+	<update id="disableMissing">
+		UPDATE dingtalk_departments
+		SET status = 'DISABLED',
+			remark = #{remark},
+			updated_at = NOW()
+		WHERE status = 'ACTIVE'
+		<if test="activeDingDeptIds != null and activeDingDeptIds.size() &gt; 0">
+			AND ding_dept_id NOT IN
+			<foreach collection="activeDingDeptIds" item="id" open="(" separator="," close=")">
+				#{id}
+			</foreach>
+		</if>
+	</update>
+</mapper>

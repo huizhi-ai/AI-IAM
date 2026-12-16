@@ -1,0 +1,50 @@
+server:
+  port: ${SERVER_PORT:8092}
+
+spring:
+  application:
+    name: mcp-gateway
+  profiles:
+    default: local
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:15432/iam?currentSchema=mcp_gateway}
+    username: ${DATABASE_USERNAME:postgres}
+    password: "${DATABASE_PASSWORD:}"
+  flyway:
+    enabled: true
+    schemas: mcp_gateway
+    default-schema: mcp_gateway
+    locations: classpath:db/migration
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+gateway:
+  http-connect-timeout-ms: ${HTTP_CONNECT_TIMEOUT_MS:3000}
+  http-read-timeout-ms: ${HTTP_READ_TIMEOUT_MS:15000}
+  iam:
+    issuer: ${IAM_ISSUER:http://localhost:8010}
+    audience: mcp
+    jwt-secret: ${IAM_JWT_SECRET:}
+    jwt-public-key-pem: ${IAM_JWT_PUBLIC_KEY_PEM:}
+    jwt-previous-public-key-pem: ${IAM_JWT_PREVIOUS_PUBLIC_KEY_PEM:}
+    introspect-url: ${IAM_INTROSPECT_URL:http://localhost:8010/api/v1/internal/token/introspect}
+    agent-key-introspect-url: ${IAM_AGENT_KEY_INTROSPECT_URL:http://localhost:8010/api/v1/internal/agent-keys/introspect}
+    internal-api-key: ${IAM_INTERNAL_KEY_MCP:${IAM_INTERNAL_API_KEY:}}
+    gateway-internal-api-key: ${IAM_INTERNAL_KEY_GATEWAY:${IAM_INTERNAL_API_KEY:}}
+    external-ids-url: ${IAM_EXTERNAL_IDS_URL:http://localhost:8010/api/v1/internal/users/{userId}/external-ids}
+    introspect-cache-seconds: ${IAM_INTROSPECT_CACHE_SECONDS:10}
+    external-id-cache-seconds: ${IAM_EXTERNAL_ID_CACHE_SECONDS:60}
+    trust-gateway-headers: ${IAM_TRUST_GATEWAY_HEADERS:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{requestId:-}] %-5level %logger{36} - %msg%n"

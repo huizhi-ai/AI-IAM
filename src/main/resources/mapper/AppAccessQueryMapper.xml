@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.iam.mapper.AppAccessQueryMapper">
+
+	<!-- 候选成员统一过滤：已开通应用 + 租户成员 ACTIVE + 用户 ACTIVE -->
+	<sql id="eligibleMembers">
+		INNER JOIN user_app_assignments uaa
+			ON uaa.tenant_id = m.tenant_id AND uaa.user_id = m.user_id AND uaa.app_id = #{appId}
+		INNER JOIN tenant_memberships tm
+			ON tm.tenant_id = m.tenant_id AND tm.user_id = m.user_id AND tm.status = 'ACTIVE'
+		INNER JOIN users u
+			ON u.id = m.user_id AND u.status = 'ACTIVE'
+	</sql>
+
+	<!-- 自身及祖先均为 ACTIVE。与 InternalOrgQueryService.fullyActiveIds 同规则，祖先按 path 前缀判定。仅用于 visible-users 的 *UserIds 查询。 -->
+	<sql id="andOrgUnitFullyActive">
+		AND ${alias}.status = 'ACTIVE'
+		AND NOT EXISTS (
+			SELECT 1 FROM org_units ancestor
+			WHERE ancestor.tenant_id = ${alias}.tenant_id
+			  AND ${alias}.path LIKE ancestor.path || '/%'
+			  AND ancestor.status &lt;&gt; 'ACTIVE'
+		)
+	</sql>
+
+	<select id="findSameOrgUserIds" resultType="java.util.UUID">
+		SELECT DISTINCT m.user_id
+		FROM user_org_memberships m
+		INNER JOIN org_units ou ON ou.id = m.org_unit_id AND ou.tenant_id = m.tenant_id
+		<include refid="eligibleMembers"/>
+		WHERE m.tenant_id = #{tenantId}
+		  <include refid="andOrgUnitFullyActive"><property name="alias" value="ou"/></include>
+		  AND m.org_unit_id IN (
+			SELECT own.org_unit_id FROM user_org_memberships own
+			INNER JOIN org_units base ON base.id = own.org_unit_id AND base.tenant_id = own.tenant_id
+			WHERE own.tenant_id = #{tenantId} AND own.user_id = #{userId}
+			  <include refid="andOrgUnitFullyActive"><property name="alias" value="base"/></include>
+		  )
+	</select>
+
+	<select id="findOrgTreeUserIds" resultType="java.util.UUID">
+		SELECT DISTINCT m.user_id
+		FROM user_org_memberships m
+		INNER JOIN org_units ou ON ou.id = m.org_unit_id AND ou.tenant_id = m.tenant_id
+		<include refid="eligibleMembers"/>
+		WHERE m.tenant_id = #{tenantId}
+		  <include refid="andOrgUnitFullyActive"><property name="alias" value="ou"/></include>
+		  AND EXISTS (
+			SELECT 1 FROM user_org_memberships own
+			INNER JOIN org_units base ON base.id = own.org_unit_id AND base.tenant_id = own.tenant_id
+			WHERE own.tenant_id = #{tenantId} AND own.user_id = #{userId}
+			  <include refid="andOrgUnitFullyActive"><property name="alias" value="base"/></include>
+			  AND (ou.path = base.path OR ou.path LIKE base.path || '/%')
+		  )
+	</select>
+
+	<select id="findLedOrgTreeUserIds" resultType="java.util.UUID">
+		SELECT DISTINCT m.user_id
+		FROM user_org_memberships m
+		INNER JOIN org_units ou ON ou.id = m.org_unit_id AND ou.tenant_id = m.tenant_id
+		<include refid="eligibleMembers"/>
+		WHERE m.tenant_id = #{tenantId}
+		  <include refid="andOrgUnitFullyActive"><property name="alias" value="ou"/></include>
+		  AND EXISTS (
+			SELECT 1 FROM org_units led
+			WHERE led.tenant_id = #{tenantId} AND led.leader_user_id = #{userId}
+			  <include refid="andOrgUnitFullyActive"><property name="alias" value="led"/></include>
+			  AND (ou.path = led.path OR ou.path LIKE led.path || '/%')
+		  )
+	</select>
+
+	<!-- 委托授权范围：只要求租户成员 ACTIVE + 用户 ACTIVE，不要求已开通应用 -->
+	<sql id="eligiblePeople">
+		INNER JOIN tenant_memberships tm
+			ON tm.tenant_id = m.tenant_id AND tm.user_id = m.user_id AND tm.status = 'ACTIVE'
+		INNER JOIN users u
+			ON u.id = m.user_id AND u.status = 'ACTIVE'
+	</sql>
+
+	<select id="findSameOrgPeopleIds" resultType="java.util.UUID">
+		SELECT DISTINCT m.user_id
+		FROM user_org_memberships m
+		<include refid="eligiblePeople"/>
+		WHERE m.tenant_id = #{tenantId}
+		  AND m.org_unit_id IN (
+			SELECT own.org_unit_id FROM user_org_memberships own
+			WHERE own.tenant_id = #{tenantId} AND own.user_id = #{userId}
+		  )
+	</select>
+
+	<select id="findOrgTreePeopleIds" resultType="java.util.UUID">
+		SELECT DISTINCT m.user_id
+		FROM user_org_memberships m
+		INNER JOIN org_units ou ON ou.id = m.org_unit_id AND ou.status = 'ACTIVE'
+		<include refid="eligiblePeople"/>
+		WHERE m.tenant_id = #{tenantId}
+		  AND EXISTS (
+			SELECT 1 FROM user_org_memberships own
+			INNER JOIN org_units base ON base.id = own.org_unit_id
+			WHERE own.tenant_id = #{tenantId} AND own.user_id = #{userId}
+			  AND (ou.path = base.path OR ou.path LIKE base.path || '/%')
+		  )
+	</select>
+
+	<select id="findLedOrgTreePeopleIds" resultType="java.util.UUID">
+		SELECT DISTINCT m.user_id
+		FROM user_org_memberships m
+		INNER JOIN org_units ou ON ou.id = m.org_unit_id AND ou.status = 'ACTIVE'
+		<include refid="eligiblePeople"/>
+		WHERE m.tenant_id = #{tenantId}
+		  AND EXISTS (
+			SELECT 1 FROM org_units led
+			WHERE led.tenant_id = #{tenantId} AND led.leader_user_id = #{userId} AND led.status = 'ACTIVE'
+			  AND (ou.path = led.path OR ou.path LIKE led.path || '/%')
+		  )
+	</select>
+</mapper>
