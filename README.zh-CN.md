@@ -157,3 +157,16 @@ AI-IAM/
 - **配置与运维指南**：[`docs/configuration.md`](docs/configuration.md) · [`gateway/README.md`](gateway/README.md) · [`gateway/DEPLOY.md`](gateway/DEPLOY.md) · [`docs/AI身份与网关说明.md`](docs/AI身份与网关说明.md)
 - **安全与版本说明**：[`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - **开源协议**：基于 [MIT License](LICENSE) 开源。
+
+---
+
+<div align="center">
+
+# HuiZhi AI Lab
+汇智 AI 创新部
+
+**A small AI team in China, focused on vertical AI applications that work for everyone.**
+
+我们是来自中国的 AI 应用小团队——专注让垂直领域 AI 应用发挥作用，普惠每一个人。
+
+</div>
