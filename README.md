@@ -94,6 +94,8 @@ This repository does not ship a tenant, a company directory, or product menus. C
 
 <div align="center">
 
+<div align="center">
+
 # Huizhi AI Lab
 汇智 AI 创新部
 
@@ -101,5 +103,7 @@ This repository does not ship a tenant, a company directory, or product menus. C
 
 我们是来自中国的 AI 应用小团队——专注让垂直领域 AI 应用发挥作用，普惠每一个人。
 
+
 </div>
+
 
