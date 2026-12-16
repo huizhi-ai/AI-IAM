@@ -1,0 +1,29 @@
+# AI-IAM
+
+> Enterprise-grade, self-hosted Identity & Access Management platform for human portals, AI model gateways, and MCP tool servers. Built with Java 17, Spring Boot 3.5, PostgreSQL + Flyway, Vue 3 + Element Plus, and Apache APISIX.
+
+## Core Modules
+
+- [IAM Server (Root Maven Project)](pom.xml): Multi-tenant identity provider, RBAC/ABAC, OAuth2/OIDC, RFC 8693 token exchange, first-class Agent principals, `sk_live_...` Agent API Keys, external app identity mapping, and audit logging.
+- [MCP Gateway](mcp-gateway/pom.xml): Spring Boot MCP server supporting Streamable HTTP (`POST /mcp`, `GET /mcp`) and HTTP+SSE (`GET /sse`), scope-filtered `tools/list`, audited `tools/call`, and internal tool-call query endpoints.
+- [Admin Console (Vue 3)](web/package.json): Vite + Vue 3 + Element Plus SPA with lazy-loaded views, i18n (`zh`/`en`), tenant/app switcher, Agent & API Key issuance UI, and access diagnostics.
+- [API Gateway & Demo PoC](gateway/README.md): Apache APISIX route definitions, `forward-auth` integration, LiteLLM upstream routing, and reproducible PoC (`gateway/demo/poc.sh`).
+
+## Key Entrypoints & Paths
+
+- `src/main/java/com/iam/controller/AuthController.java`: Login (`/api/v1/auth/login`), refresh, logout, context switch, `/token/exchange`, Fxiaoke & DingTalk SSO.
+- `src/main/java/com/iam/controller/AgentController.java`: Tenant-scoped first-class AI Agent principals (`/api/v1/tenants/{tenantId}/agents`).
+- `src/main/java/com/iam/controller/AgentApiKeyController.java`: Single-audience `sk_live_...` key issuance, scope catalog, and revocation (`/api/v1/tenants/{tenantId}/agent-keys`).
+- `src/main/java/com/iam/controller/InternalForwardAuthController.java`: APISIX `forward-auth` verification endpoint (`/api/v1/internal/forward-auth`) validating JWT or `sk_live_` tokens against `audience` and `scope`.
+- `mcp-gateway/src/main/java/com/mcpgateway/web/McpController.java`: MCP protocol handler (`initialize`, `ping`, `tools/list`, `tools/call`) with immutable audit trails.
+- `src/main/resources/db/migration/V1__baseline.sql`: Full PostgreSQL schema and seeded gateway scopes (`ai.chat`, `ai.workflow.invoke`, `agent.demo.read`, `agent.demo.propose`).
+- `web/src/router.js`: Route-level lazy loading across all 16 admin console views.
+
+## Documentation & Operational Guides
+
+- [README (English)](README.md): Overview, architecture diagram, quickstart, and module breakdown.
+- [README (Simplified Chinese)](README.zh-CN.md): 中文完整文档、架构图与快速上手指南。
+- [Agent Integration Guide](SKILL.md): Step-by-step workflow for AI agents to authenticate, exchange tokens, and call MCP tools.
+- [Configuration Reference](docs/configuration.md): Bilingual reference for all environment variables across dev and `prod` profiles.
+- [Gateway Deployment Guide](gateway/DEPLOY.md): Production deployment steps for APISIX + IAM `forward-auth`.
+- [Security Policy](SECURITY.md): Hardening guarantees, vulnerability reporting, and fail-closed production checks.

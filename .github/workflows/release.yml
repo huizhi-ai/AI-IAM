@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build IAM backend JAR
+        run: |
+          chmod +x mvnw
+          ./mvnw -B package
+      - name: Build MCP Gateway JAR
+        run: |
+          cd mcp-gateway
+          chmod +x mvnw
+          ./mvnw -B package
+      - name: Test & bundle Admin Console
+        run: |
+          cd web
+          npm ci
+          npm test
+          npm run build
+          tar -czf ../web-dist.tar.gz -C dist .
+      - name: Stage release artifacts & checksums
+        run: |
+          mkdir -p release-assets
+          find target -maxdepth 1 -name "*.jar" ! -name "*.original" -exec cp {} release-assets/ \;
+          find mcp-gateway/target -maxdepth 1 -name "*.jar" ! -name "*.original" -exec cp {} release-assets/ \;
+          cp web-dist.tar.gz release-assets/
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-assets
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: release-assets/*
+          generate_release_notes: true

@@ -127,7 +127,9 @@ class PermissionGroupAdminServiceTest {
 		PermissionGroupUpdateRequest request = new PermissionGroupUpdateRequest();
 		request.setPermissionCodes(List.of("desk.app.access"));
 		when(permissionGroupMapper.findById(id)).thenReturn(group);
-		when(permissionGroupMapper.findPermissionsByGroupId(id)).thenReturn(List.of(api), List.of(api));
+		when(permissionGroupMapper.findPermissionsByGroupId(id))
+				.thenReturn(List.of(api))
+				.thenReturn(List.of(api));
 		when(permissionMapper.findByCode("desk.app.access")).thenReturn(api);
 
 		permissionGroupAdminService.update(id, request);
@@ -154,7 +156,9 @@ class PermissionGroupAdminServiceTest {
 		// 模拟控制台只提交 MENU/BUTTON
 		request.setPermissionCodes(List.of("notes.home.menu"));
 		when(permissionGroupMapper.findById(id)).thenReturn(group);
-		when(permissionGroupMapper.findPermissionsByGroupId(id)).thenReturn(List.of(api), List.of(api, menu));
+		when(permissionGroupMapper.findPermissionsByGroupId(id))
+				.thenReturn(List.of(api))
+				.thenReturn(List.of(api, menu));
 		when(permissionMapper.findByCode("notes.home.menu")).thenReturn(menu);
 
 		permissionGroupAdminService.update(id, request);
@@ -211,7 +215,9 @@ class PermissionGroupAdminServiceTest {
 		created.setCode("ai.chat.basic");
 		when(permissionGroupMapper.findByCode("ai.chat.basic")).thenReturn(null);
 		when(permissionMapper.findByCode("ai.chat")).thenReturn(chatScope);
-		when(permissionGroupMapper.findPermissionsByGroupId(any())).thenReturn(List.of(), List.of(chatScope));
+		when(permissionGroupMapper.findPermissionsByGroupId(any()))
+				.thenReturn(List.of())
+				.thenReturn(List.of(chatScope));
 		when(permissionGroupMapper.findById(any())).thenReturn(created);
 
 		assertThat(permissionGroupAdminService.create(req).getPermissionCodes()).containsExactly("ai.chat");

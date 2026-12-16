@@ -7,22 +7,23 @@ import { adminCaps, canAccessNav, clearAdminCaps, setAdminCaps } from './authCap
 import { findNavItem } from './config/nav'
 import { CONSOLE_DENIED_QUERY } from './utils/consoleAccess.js'
 import AdminLayout from './layouts/AdminLayout.vue'
-import Login from './views/Login.vue'
-import Home from './views/Home.vue'
-import Tenants from './views/Tenants.vue'
-import Orgs from './views/Orgs.vue'
-import DingTalkOrgSync from './views/DingTalkOrgSync.vue'
-import Apps from './views/Apps.vue'
-import Permissions from './views/Permissions.vue'
-import PermissionGroups from './views/PermissionGroups.vue'
-import Roles from './views/Roles.vue'
-import Users from './views/Users.vue'
-import Clients from './views/Clients.vue'
-import Agents from './views/Agents.vue'
-import AgentKeys from './views/AgentKeys.vue'
-import Diagnostics from './views/Diagnostics.vue'
-import AuditLogs from './views/AuditLogs.vue'
-import ReleaseNotes from './views/ReleaseNotes.vue'
+
+const Login = () => import('./views/Login.vue')
+const Home = () => import('./views/Home.vue')
+const Tenants = () => import('./views/Tenants.vue')
+const Orgs = () => import('./views/Orgs.vue')
+const DingTalkOrgSync = () => import('./views/DingTalkOrgSync.vue')
+const Apps = () => import('./views/Apps.vue')
+const Permissions = () => import('./views/Permissions.vue')
+const PermissionGroups = () => import('./views/PermissionGroups.vue')
+const Roles = () => import('./views/Roles.vue')
+const Users = () => import('./views/Users.vue')
+const Clients = () => import('./views/Clients.vue')
+const Agents = () => import('./views/Agents.vue')
+const AgentKeys = () => import('./views/AgentKeys.vue')
+const Diagnostics = () => import('./views/Diagnostics.vue')
+const AuditLogs = () => import('./views/AuditLogs.vue')
+const ReleaseNotes = () => import('./views/ReleaseNotes.vue')
 
 const router = createRouter({
   // 部署在网关前缀（如 /iam/）下时，路由也挂在同一前缀下；本地开发 BASE_URL 为 '/'

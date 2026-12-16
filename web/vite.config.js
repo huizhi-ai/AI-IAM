@@ -28,6 +28,17 @@ export default defineConfig(({ mode }) => {
   return {
     base,
     plugins: [vue()],
+    build: {
+      chunkSizeWarningLimit: 1000,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'vue-vendor': ['vue', 'vue-router'],
+            'element-plus': ['element-plus']
+          }
+        }
+      }
+    },
     server: {
       host: true,
       port: 8011,

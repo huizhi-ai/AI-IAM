@@ -1,0 +1,19 @@
+name: Feature request
+description: Propose an IAM, OIDC/OAuth, connector, or AI/MCP gateway enhancement
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Motivation & use case
+      description: What problem does this solve for human portals, agent keys, or MCP/LLM gateways?
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Proposed approach
+      description: Expected API / schema / gateway changes and backward-compatibility notes.
+    validations:
+      required: true

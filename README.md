@@ -1,111 +1,160 @@
-# HuiZhi ACH IAM（Convergent AI Control Hub）
-
-Multi-tenant identity and access management: login, RBAC, OAuth/OIDC, and a small admin console. An optional gateway in `gateway/` checks tokens in front of AI and MCP routes. `mcp-gateway/` is a sample MCP server with one demo tool.
-
-License: [MIT](LICENSE).
-
-![Overview](docs/images/overview.png)
-
-## What you get
-
-- Tenants, users, org tree, apps, roles, and permission codes
-- Password login, email verification codes, refresh tokens
-- OIDC discovery, authorization code + PKCE, and token exchange
-- Agent API keys (`sk_live_...`) for callers that have no browser
-- DingTalk and Fxiaoke connectors, both off until you fill in your own app credentials
-- Vue admin console
-
-Business apps, menus, and roles are not seeded. Create them in the console, or load [examples/seed-demo.sql](examples/seed-demo.sql).
-
-## Stack
-
-- Java 17, Spring Boot 3.5, PostgreSQL, Flyway, MyBatis
-- Vue 3 admin UI in `web/`
-
-Production tokens should be RS256. Local development can use HS256.
-
-## Security
-
-- All example credentials in this repo (`change-me`, `changeme-*`, `local-*`, `poc-*`) are for **local development only**. Replace every one of them before deploying anywhere reachable by others. / 仓库内所有示例口令仅供本地开发，部署前必须全部替换。
-- Do not expose port `8010` directly to the internet; the recommended topology is "internet → reverse proxy/gateway → IAM". / 不要把 8010 直接暴露公网，推荐「公网 → 网关 → IAM」。
-- The APISIX/LiteLLM compose under `gateway/` is a demo: etcd has no authentication. Do not use it as-is in production. / `gateway/` 是演示编排，etcd 无认证，勿原样上生产。
-- Never commit `.env`. / 不要提交 `.env`。
-- Report vulnerabilities privately via [SECURITY.md](SECURITY.md). / 安全漏洞请通过 [SECURITY.md](SECURITY.md) 私密报告。
-
-## Documentation / 文档
-
-- [SECURITY.md](SECURITY.md) — vulnerability reporting and production security notes / 漏洞报告与生产安全须知
-- [CONTRIBUTING.md](CONTRIBUTING.md) — dev setup, tests, PR conventions / 开发环境、测试与 PR 约定
-- [docs/configuration.md](docs/configuration.md) — full environment variable reference / 全部配置项说明
-- [CHANGELOG.md](CHANGELOG.md) — release history / 版本变更记录
-
-## Run locally
-
-```bash
-docker compose up -d
-cp .env.example .env
-# export the variables in .env, then:
-./mvnw spring-boot:run
-```
-
-Postgres listens on `127.0.0.1:15432`. The API listens on `8010`.
-
-- Health: http://localhost:8010/actuator/health
-- Swagger: http://localhost:8010/swagger-ui.html
-- Admin UI: `cd web && npm install && npm run dev` → http://localhost:8011
-
-Set `IAM_PLATFORM_ADMIN_EMAILS` before the first boot. The platform admin has no password until you activate it:
-
-```http
-POST /api/v1/auth/activation/send-code
-{ "email": "admin@example.com" }
-
-POST /api/v1/auth/activation/confirm
-{ "email": "admin@example.com", "code": "123456", "newPassword": "...", "confirmPassword": "..." }
-```
-
-For a local password without mail, set `IAM_DEV_ADMIN_PASSWORD`. Leave it empty outside local development.
-
-## Gateway scopes
-
-Access tokens carry `aud`. `portal` is the console login. Exchange it for `ai` or `mcp`, or for an app code you created.
-
-| Scope | Audience | Notes |
-|---|---|---|
-| `ai.chat` | `ai` | Chat completion |
-| `ai.workflow.invoke` | `ai` | Privileged. Machine credentials only |
-| `agent.demo.read` | `mcp` | Example read scope for an app named `demo` |
-| `agent.demo.propose` | `mcp` | Example propose scope. It does not call another system |
-
-`mcp-gateway` exposes `demo.ping`, which returns a fixed JSON payload when the caller has `agent.demo.read`.
-
-## External ids
-
-`user_external_ids.system` is a name you choose. The default allowlist is `app-a`:
-
-```bash
-IAM_EXTERNAL_ID_SYSTEMS=app-a
-IAM_EXTERNAL_ID_INTERNAL_WRITABLE_SYSTEMS=app-a
-```
-
-## Not included
-
-This repository does not ship a tenant, a company directory, or product menus. Connectors read every secret from the environment. Do not commit `.env`.
-
 <div align="center">
 
-<div align="center">
+# AI-IAM
 
-# Huizhi AI Lab
-汇智 AI 创新部
+**Enterprise Identity, RBAC & Gateway Governance for Humans and AI Agents**
 
-**A small AI team in China, focused on vertical AI applications that work for everyone.**
+English | [简体中文](README.zh-CN.md)
 
-我们是来自中国的 AI 应用小团队——专注让垂直领域 AI 应用发挥作用，普惠每一个人。
+[![CI](https://github.com/huizhi-ai/AI-IAM/actions/workflows/ci.yml/badge.svg)](https://github.com/huizhi-ai/AI-IAM/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/huizhi-ai/AI-IAM/actions/workflows/codeql.yml/badge.svg)](https://github.com/huizhi-ai/AI-IAM/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/huizhi-ai/AI-IAM?display_name=tag)](https://github.com/huizhi-ai/AI-IAM/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Java 17](https://img.shields.io/badge/Java-17-orange.svg)](pom.xml)
+[![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F.svg)](pom.xml)
+[![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D.svg)](web/package.json)
 
+Self-hosted, multi-tenant IAM platform built with **Java 17**, **Spring Boot 3.5**, **PostgreSQL + Flyway**, **Vue 3**, **Apache APISIX**, and an auditable **MCP Gateway** (`2025-03-26` Streamable HTTP + `2024-11-05` SSE).
 
 </div>
 
+---
 
+<p align="center">
+  <img src="docs/images/overview.png" alt="AI-IAM Admin Console Overview" width="100%" />
+</p>
 
+## Why AI-IAM?
 
+Traditional IAM systems stop at human login (`aud=portal`). When teams connect LLMs, workflow orchestrators, or Model Context Protocol (MCP) tool servers, they often leak broad user sessions or hardcode static shared API keys.
+
+**AI-IAM enforces strict audience isolation and least privilege across human sessions and autonomous AI agents:**
+
+| Capability | Traditional Human IAM | **AI-IAM** |
+| --- | --- | --- |
+| **Audience Isolation** | Single session token reused everywhere | `aud=portal` is rejected at AI & MCP gateways; requires explicit exchange |
+| **AI Agent Principals** | Treated as service accounts without delegation | First-class Agent entities with delegator attribution and `maxScopes` caps |
+| **Machine Credentials** | Long-lived wildcard bearer tokens | Single-audience `sk_live_...` keys (`ai` or `mcp` only), SHA-256 hashed at rest |
+| **Token Exchange** | Limited or manual custom glue | `POST /api/v1/auth/token/exchange` intersects requested scopes with live RBAC |
+| **MCP Governance** | Application-specific ad-hoc wrappers | Built-in `mcp-gateway` with scope-filtered `tools/list` and tool-call auditing |
+| **Edge Integration** | Manual JWT verification per service | Zero-trust APISIX `forward-auth` (`/api/v1/internal/forward-auth`) out of the box |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    H["Human User<br/>Browser / CLI"] -->|"POST /api/v1/auth/login"| IAM["AI-IAM Core (:8010)<br/>Multi-Tenant RBAC · RS256 JWKS · Audit"]
+    H -->|"1. aud=portal JWT"| EX["Token Exchange<br/>POST /api/v1/auth/token/exchange"]
+    EX -->|"2. Scoped aud=ai / aud=mcp"| APISIX["Apache APISIX Edge<br/>forward-auth + rate limits"]
+    A["Autonomous Agent / Script<br/>sk_live_... (single audience)"] --> APISIX
+    WEB["Vue 3 Admin Console (:8011)"] --> IAM
+
+    APISIX -->|"Verify JWT / sk_live_ + scope"| FA["/api/v1/internal/forward-auth"]
+    FA --> IAM
+
+    APISIX -->|"aud=ai, scope=ai.chat"| LLM["LiteLLM / Model Upstream"]
+    APISIX -->|"aud=mcp, scope=agent.*"| MCP["MCP Gateway (:8092)<br/>POST /mcp · GET /sse"]
+    MCP -->|"Resolve acting employee external ID"| IAM
+    MCP -->|"Query tool audit trail"| IAM
+```
+
+---
+
+## Core Capabilities
+
+- **Multi-Tenant Identity & Fine-Grained RBAC**: Tenant isolation, org units, hierarchical permission groups, application-scoped roles, and dynamic access diagnostics.
+- **Enterprise SSO & Org Sync**: Pluggable **DingTalk** and **Fxiaoke** connectors (opt-in via env flags) plus weekly organization mirror sync jobs.
+- **First-Class Agents & `sk_live_...` Keys**: Model AI agents separately from human accounts, constrain selectable scopes per tenant/gateway, and bind optional `userId` for acting-on-behalf-of accountability and downstream external ID lookup.
+- **Auditable MCP Gateway (`mcp-gateway/`)**: Implements MCP Streamable HTTP (`2025-03-26` `POST /mcp`, `GET /mcp`) and HTTP+SSE (`2024-11-05` `GET /sse`), filters `tools/list` by caller scopes, and records every `tools/call` invocation.
+- **Production-Hardened Defaults**:
+  - `prod` startup validation fails closed on weak/missing JWT keys (`RS256` required), missing `X-Internal-API-Key`, or wildcard CORS (`*`).
+  - Smooth RS256 key rotation (`IAM_JWT_KEY_ID` + `IAM_JWT_PREVIOUS_PUBLIC_KEY_PEM` exposed at `/.well-known/jwks.json`).
+  - Scoped internal keys across Gateway, MCP, and Business Read/Write boundaries. See [`SECURITY.md`](SECURITY.md).
+
+---
+
+## Quick Start
+
+**Prerequisites**: Docker (PostgreSQL 15), Java 17+, Node.js 20+.
+
+### 1. Boot IAM Core + Admin Console Locally
+
+```bash
+# Clone repository
+git clone https://github.com/huizhi-ai/AI-IAM.git
+cd AI-IAM
+
+# Start PostgreSQL (127.0.0.1:15432), create .env, and run IAM API (:8010)
+make dev-api
+
+# Optional (in another terminal): load demo tenant ('demo') & apps ('desk', 'notes')
+make seed
+
+# Start Vue 3 Admin Console (:8011)
+make dev-web
+
+# Start sample MCP Gateway (:8092)
+make dev-mcp
+```
+
+All local startup and PoC targets can be inspected anytime via `make help`.
+
+### 2. Run the Full APISIX + LiteLLM + MCP End-to-End PoC
+
+Verify cross-audience token rejection, `sk_live_...` key enforcement, and live MCP tool calls in a single command:
+
+```bash
+make poc
+```
+
+See [`gateway/demo/README.md`](gateway/demo/README.md) for scenario walkthroughs.
+
+### 3. Run Automated Tests
+
+```bash
+make test     # IAM unit tests + MCP Gateway tests + Vue 3 tests & Vite production build
+make verify   # Full PostgreSQL 15 + Flyway integration suites (*IT)
+```
+
+---
+
+## Gateway Audiences & Seeded Scopes
+
+[`V1__baseline.sql`](src/main/resources/db/migration/V1__baseline.sql) creates the schema and seeds four minimal gateway scopes across two isolated audiences (app-level menus/roles are intentionally left for your deployment):
+
+| Audience | Scope | Type / Tier | Purpose |
+| --- | --- | --- | --- |
+| `ai` | `ai.chat` | `READ` | Model completion routes via APISIX + LiteLLM |
+| `ai` | `ai.workflow.invoke` | `PRIVILEGED` | Headless workflow invocation |
+| `mcp` | `agent.demo.read` | `READ` | Required to call sample `demo.ping` tool on `mcp-gateway` |
+| `mcp` | `agent.demo.propose` | `PROPOSE` | Sample proposal-level MCP scope |
+
+For how humans exchange `aud=portal` tokens for `aud=ai`/`mcp` and how agents authenticate with `sk_live_...`, read [`SKILL.md`](SKILL.md).
+
+---
+
+## Repository Structure
+
+```text
+AI-IAM/
+├── src/                      # Spring Boot 3.5 IAM Core (OIDC/JWT, RBAC, SSO, Agents, Audits)
+├── mcp-gateway/              # Standalone Spring Boot MCP server (Streamable HTTP + SSE)
+├── web/                      # Vue 3 + Element Plus Admin Console (lazy-loaded & chunked)
+├── gateway/                  # Apache APISIX routes, forward-auth config, DEPLOY.md & PoC
+├── examples/                 # Optional demo SQL seed (tenant + apps)
+├── scripts/                  # Local dev bootstrap (dev-local.sh) & Docker build/deploy scripts
+├── docs/                     # Configuration reference, gateway guides & screenshots
+├── SKILL.md                  # AI Agent integration playbook
+└── llms.txt                  # LLM-friendly architecture & entrypoint index
+```
+
+---
+
+## Documentation & Community
+
+- **AI-Native Guides**: [`SKILL.md`](SKILL.md) · [`llms.txt`](llms.txt)
+- **Configuration & Operations**: [`docs/configuration.md`](docs/configuration.md) · [`gateway/README.md`](gateway/README.md) · [`gateway/DEPLOY.md`](gateway/DEPLOY.md)
+- **Security & Releases**: [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- **License**: Released under the [MIT License](LICENSE).

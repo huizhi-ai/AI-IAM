@@ -1,0 +1,31 @@
+title = "AI-IAM Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow intentional local/demo placeholders, lockfiles, and ephemeral test fixtures"
+paths = [
+  '''^\.env\.example$''',
+  '''^docker/env\..*\.example$''',
+  '''^gateway/\.env\.example$''',
+  '''^gateway/demo/poc\.env$''',
+  '''^gateway/demo/poc\.sh$''',
+  '''^examples/''',
+  '''^pom\.xml$''',
+  '''^mcp-gateway/pom\.xml$''',
+  '''^web/package-lock\.json$''',
+]
+regexes = [
+  '''change-me''',
+  '''changeme''',
+  '''sk-litellm-local''',
+  '''sk-mock''',
+  '''poc-internal-key''',
+  '''local-internal-key''',
+  '''sk_live_(123|abc|ab12|disabled_test|\.\.\.)''',
+  '''iam-dev-jwt-secret''',
+  '''iam-local-hs256-secret''',
+  '''prod-(legacy-internal-key-32-chars!!|ai-gateway-secret-value|mcp-gateway-secret-value)''',
+  '''-----BEGIN (PRIVATE|PUBLIC) KEY-----\\n"''',
+]

@@ -13,7 +13,7 @@
 
 	<groupId>com.iam</groupId>
 	<artifactId>iam</artifactId>
-	<version>0.1.0-SNAPSHOT</version>
+	<version>0.2.0</version>
 	<name>iam</name>
 	<description>Platform Identity and Access Management (OIDC/JWT)</description>
 

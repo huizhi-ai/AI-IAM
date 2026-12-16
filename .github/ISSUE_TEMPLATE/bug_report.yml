@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a bug in IAM core, Vue console, gateway, or MCP gateway
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: Clear summary of the issue, component (iam / web / mcp-gateway / apisix), and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Exact profile (`local`, `test`, `prod`), redacted environment flags, and reproduction requests or logs.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "JDK 17, Node 22, PostgreSQL 15, commit SHA / tag"
+    validations:
+      required: true
