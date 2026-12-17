@@ -25,6 +25,10 @@ Self-hosted, multi-tenant IAM platform built with **Java 17**, **Spring Boot 3.5
 
 ---
 
+<p align="center">
+  <img src="docs/images/overview.png" alt="AI-IAM Admin Console Overview" width="100%" />
+</p>
+
 <details>
 <summary><b>📑 Table of Contents</b></summary>
 
@@ -32,7 +36,6 @@ Self-hosted, multi-tenant IAM platform built with **Java 17**, **Spring Boot 3.5
 - [Architecture](#architecture)
 - [Core Capabilities](#core-capabilities)
 - [Key Concepts](#key-concepts)
-- [Screenshots](#screenshots)
 - [Quick Start](#quick-start)
 - [Roadmap](#roadmap)
 - [Repository Structure](#repository-structure)
@@ -109,28 +112,6 @@ New to AI-agent identity? Here is the 60-second vocabulary used throughout this 
 | **`sk_live_...` key** | A machine credential issued to an AI Agent, locked to a single audience (`ai` or `mcp`), stored only as a SHA-256 hash. |
 | **Token Exchange** | Swap a human `aud=portal` session for a down-scoped `aud=ai` / `aud=mcp` token via `POST /api/v1/auth/token/exchange`. |
 | **Agent principal** | A first-class AI identity with an optional delegating `userId`, so every action is attributable to a real employee. |
-
----
-
-## Screenshots
-
-<p align="center">
-  <img src="docs/images/overview.png" alt="AI-IAM Admin Console Overview" width="100%" />
-</p>
-
-<p align="center"><em>Admin Console — multi-tenant RBAC, AI agents, and gateway scopes at a glance.</em></p>
-
-<!--
-More screenshots welcome via PR. Suggested shots:
-  1. Agent management + sk_live_... key issuance
-  2. MCP gateway tools/list filtering & tool-call audit trail
-  3. Token Exchange debugger (aud=portal -> aud=ai / aud=mcp)
-Drop images into docs/images/ and use a two-up layout:
-<p align="center">
-  <img src="docs/images/<name>.png" alt="..." width="49%" />
-  <img src="docs/images/<name>.png" alt="..." width="49%" />
-</p>
--->
 
 ---
 

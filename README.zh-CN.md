@@ -25,6 +25,10 @@
 
 ---
 
+<p align="center">
+  <img src="docs/images/overview.png" alt="AI-IAM 管理控制台概览" width="100%" />
+</p>
+
 <details>
 <summary><b>📑 目录</b></summary>
 
@@ -32,7 +36,6 @@
 - [系统架构](#系统架构)
 - [核心特性](#核心特性)
 - [核心概念](#核心概念)
-- [界面截图](#界面截图)
 - [快速上手](#快速上手)
 - [路线图](#路线图)
 - [目录结构](#目录结构)
@@ -107,28 +110,6 @@ flowchart LR
 | **`sk_live_...` Key** | 签发给 AI Agent 的机器凭证，锁定单一 Audience（`ai` 或 `mcp`），服务端仅保存 SHA-256 哈希。 |
 | **Token Exchange** | 用人类 `aud=portal` 会话换取降权的 `aud=ai` / `aud=mcp` 票据，接口为 `POST /api/v1/auth/token/exchange`。 |
 | **Agent 主体** | 一等公民的 AI 身份，可绑定委托员工 `userId`，让每一次操作都可归属到真实员工。 |
-
----
-
-## 界面截图
-
-<p align="center">
-  <img src="docs/images/overview.png" alt="AI-IAM 管理控制台概览" width="100%" />
-</p>
-
-<p align="center"><em>管理控制台 —— 多租户 RBAC、AI Agent 与网关 Scope 一览。</em></p>
-
-<!--
-欢迎通过 PR 补充更多截图。建议补充：
-  1. Agent 管理与 sk_live_... Key 签发
-  2. MCP 网关 tools/list 过滤与工具调用审计
-  3. Token Exchange 调试（aud=portal -> aud=ai / aud=mcp）
-将图片放入 docs/images/ 后使用两栏布局：
-<p align="center">
-  <img src="docs/images/<name>.png" alt="..." width="49%" />
-  <img src="docs/images/<name>.png" alt="..." width="49%" />
-</p>
--->
 
 ---
 
