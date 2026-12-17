@@ -14,15 +14,36 @@
 [![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F.svg)](pom.xml)
 [![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D.svg)](web/package.json)
 
+[![GitHub Stars](https://img.shields.io/github/stars/huizhi-ai/AI-IAM?style=social)](https://github.com/huizhi-ai/AI-IAM/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/huizhi-ai/AI-IAM?style=social)](https://github.com/huizhi-ai/AI-IAM/forks)
+[![Contributors](https://img.shields.io/github/contributors/huizhi-ai/AI-IAM)](https://github.com/huizhi-ai/AI-IAM/graphs/contributors)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
 基于 **Java 17**、**Spring Boot 3.5**、**PostgreSQL + Flyway**、**Vue 3** 与 **Apache APISIX** 构建的开源自托管身份平台，内置支持 **MCP 2025-03-26 Streamable HTTP 与 SSE** 的工具网关及完整调用审计。
 
 </div>
 
 ---
 
-<p align="center">
-  <img src="docs/images/overview.png" alt="AI-IAM 管理控制台概览" width="100%" />
-</p>
+<details>
+<summary><b>📑 目录</b></summary>
+
+- [为什么需要 AI-IAM？](#为什么需要-ai-iam)
+- [系统架构](#系统架构)
+- [核心特性](#核心特性)
+- [核心概念](#核心概念)
+- [界面截图](#界面截图)
+- [快速上手](#快速上手)
+- [路线图](#路线图)
+- [目录结构](#目录结构)
+- [网关 Audience 与预置 Scope](#网关-audience-与预置-scope)
+- [常见问题](#常见问题)
+- [文档与社区资源](#文档与社区资源)
+- [参与贡献](#参与贡献)
+- [Star 历史](#star-历史)
+- [开源协议](#开源协议)
+
+</details>
 
 ## 为什么需要 AI-IAM？
 
@@ -75,6 +96,42 @@ flowchart LR
 
 ---
 
+## 核心概念
+
+第一次接触 AI 智能体身份体系？先花 60 秒掌握本 README 反复出现的几个关键词：
+
+| 术语 | 含义 |
+| --- | --- |
+| **Audience（`aud`）** | Token 的有效边界：`portal` = 人类管理后台，`ai` = 大模型路由，`mcp` = 工具网关。`portal` 票据在 AI / MCP 边界会被直接拒绝。 |
+| **Scope** | 凭证具体被允许做什么，例如 `ai.chat`、`agent.demo.read`。换票时会与实时 RBAC 取交集。 |
+| **`sk_live_...` Key** | 签发给 AI Agent 的机器凭证，锁定单一 Audience（`ai` 或 `mcp`），服务端仅保存 SHA-256 哈希。 |
+| **Token Exchange** | 用人类 `aud=portal` 会话换取降权的 `aud=ai` / `aud=mcp` 票据，接口为 `POST /api/v1/auth/token/exchange`。 |
+| **Agent 主体** | 一等公民的 AI 身份，可绑定委托员工 `userId`，让每一次操作都可归属到真实员工。 |
+
+---
+
+## 界面截图
+
+<p align="center">
+  <img src="docs/images/overview.png" alt="AI-IAM 管理控制台概览" width="100%" />
+</p>
+
+<p align="center"><em>管理控制台 —— 多租户 RBAC、AI Agent 与网关 Scope 一览。</em></p>
+
+<!--
+欢迎通过 PR 补充更多截图。建议补充：
+  1. Agent 管理与 sk_live_... Key 签发
+  2. MCP 网关 tools/list 过滤与工具调用审计
+  3. Token Exchange 调试（aud=portal -> aud=ai / aud=mcp）
+将图片放入 docs/images/ 后使用两栏布局：
+<p align="center">
+  <img src="docs/images/<name>.png" alt="..." width="49%" />
+  <img src="docs/images/<name>.png" alt="..." width="49%" />
+</p>
+-->
+
+---
+
 ## 快速上手
 
 **前置依赖**：Docker（PostgreSQL 15）、Java 17+、Node.js 20+。
@@ -119,18 +176,18 @@ make verify   # 启动本地 PostgreSQL 并运行全量 Flyway 集成测试 (*IT
 
 ---
 
-## 网关 Audience 与预置 Scope
+## 路线图
 
-[`V1__baseline.sql`](src/main/resources/db/migration/V1__baseline.sql) 在初始化数据库表结构时仅预置 4 个最小网关 Scope，不耦合任何具体业务菜单或角色：
+- [x] 多租户 RBAC + RS256 JWKS 与平滑密钥轮换
+- [x] 一等公民 AI Agent 与单网关 `sk_live_...` 凭证
+- [x] 可审计 MCP 网关（Streamable HTTP `2025-03-26` + SSE `2024-11-05`）
+- [x] 基于 APISIX 的零信任 `forward-auth` 边缘集成
+- [ ] OIDC 社交登录（Google / GitHub / Microsoft Entra ID）
+- [ ] Agent Scope 的策略即代码（OPA / Cedar）
+- [ ] Helm Chart 与一键云部署
+- [ ] 面向换票与 Agent Key 的 Python & TypeScript SDK
 
-| Audience | Scope | 级别 | 说明 |
-| --- | --- | --- | --- |
-| `ai` | `ai.chat` | `READ` | 通过 APISIX 代理大模型对话路由 |
-| `ai` | `ai.workflow.invoke` | `PRIVILEGED` | 后台高权限工作流机器调用 |
-| `mcp` | `agent.demo.read` | `READ` | 调用 `mcp-gateway` 示例工具 `demo.ping` 所需权限 |
-| `mcp` | `agent.demo.propose` | `PROPOSE` | 示例写提案级 MCP Scope |
-
-人类换票与 AI Agent 鉴权调用示例详见 [`SKILL.md`](SKILL.md)。
+有我们尚未覆盖的场景？欢迎[提交 Issue](https://github.com/huizhi-ai/AI-IAM/issues/new/choose)告诉我们。
 
 ---
 
@@ -151,14 +208,94 @@ AI-IAM/
 
 ---
 
+## 网关 Audience 与预置 Scope
+
+[`V1__baseline.sql`](src/main/resources/db/migration/V1__baseline.sql) 在初始化数据库表结构时仅预置 4 个最小网关 Scope，不耦合任何具体业务菜单或角色：
+
+| Audience | Scope | 级别 | 说明 |
+| --- | --- | --- | --- |
+| `ai` | `ai.chat` | `READ` | 通过 APISIX 代理大模型对话路由 |
+| `ai` | `ai.workflow.invoke` | `PRIVILEGED` | 后台高权限工作流机器调用 |
+| `mcp` | `agent.demo.read` | `READ` | 调用 `mcp-gateway` 示例工具 `demo.ping` 所需权限 |
+| `mcp` | `agent.demo.propose` | `PROPOSE` | 示例写提案级 MCP Scope |
+
+人类换票与 AI Agent 鉴权调用示例详见 [`SKILL.md`](SKILL.md)。
+
+---
+
+## 常见问题
+
+<details>
+<summary><b>AI-IAM 是要替代 Keycloak / Auth0 / Okta 吗？</b></summary>
+
+它更像互补关系。AI-IAM 聚焦 AI / MCP 执行面——Agent 主体、Audience 隔离、受限机器凭证与工具调用审计，同时仍为管理面提供人类 SSO 与 RBAC。
+</details>
+
+<details>
+<summary><b>必须使用 Apache APISIX 吗？</b></summary>
+
+不必须。APISIX 是推荐的零信任 `forward-auth` 边缘，但 IAM 核心、Token Exchange 与 MCP 网关均可独立运行，任何网关都能调用 `/api/v1/internal/forward-auth`。
+</details>
+
+<details>
+<summary><b>Agent 凭证如何存储？</b></summary>
+
+`sk_live_...` 在创建时仅展示一次，服务端只保存 SHA-256 哈希，且每把 Key 锁定单一 Audience（`ai` 或 `mcp`）。
+</details>
+
+<details>
+<summary><b>支持哪些 MCP 传输方式？</b></summary>
+
+Streamable HTTP（`2025-03-26`：`POST /mcp`、`GET /mcp`）与 HTTP+SSE（`2024-11-05`：`GET /sse`）。
+</details>
+
+<details>
+<summary><b>是否支持国内企业 SSO？</b></summary>
+
+支持。可选启用钉钉（DingTalk）与纷享销客（Fxiaoke）连接器，并支持定时组织架构同步任务。
+</details>
+
+<details>
+<summary><b>是否已达到生产可用？</b></summary>
+
+`prod` Profile 会在弱/缺失 RS256 私钥、缺少内部 API Key 或通配符 CORS 时直接失败关闭。详见 [`SECURITY.md`](SECURITY.md)。项目当前为 v0.2.0，仍在快速迭代。
+</details>
+
+---
+
 ## 文档与社区资源
 
 - **AI-Native 文档**：[`SKILL.md`](SKILL.md) · [`llms.txt`](llms.txt)
 - **配置与运维指南**：[`docs/configuration.md`](docs/configuration.md) · [`gateway/README.md`](gateway/README.md) · [`gateway/DEPLOY.md`](gateway/DEPLOY.md) · [`docs/AI身份与网关说明.md`](docs/AI身份与网关说明.md)
 - **安全与版本说明**：[`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md)
-- **开源协议**：基于 [MIT License](LICENSE) 开源。
+- **社区与支持**：
+  - 🐛 Bug 与需求反馈 → [Issues](https://github.com/huizhi-ai/AI-IAM/issues) · [模板](https://github.com/huizhi-ai/AI-IAM/issues/new/choose)
+  - 🔐 安全漏洞披露 → 见 [`SECURITY.md`](SECURITY.md)
+  - ⭐ 如果 AI-IAM 帮你省了时间，点个 Star 能让更多人发现它。
 
 ---
+
+## 参与贡献
+
+我们欢迎任何规模的贡献——Bug 报告、文档、新连接器与 SDK。
+
+- 本地搭建与 PR 规范请阅读 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
+- 第一次参与？可从标记为 [`good first issue`](https://github.com/huizhi-ai/AI-IAM/labels/good%20first%20issue) 的 Issue 入手。
+- 合并前需通过 CI（`make test` / `make verify`）。
+
+---
+
+## Star 历史
+
+<a href="https://star-history.com/#huizhi-ai/AI-IAM&Date">
+  <img src="https://api.star-history.com/svg?repos=huizhi-ai/AI-IAM&type=Date" alt="Star History Chart" width="600" />
+</a>
+
+---
+
+## 开源协议
+
+基于 [MIT License](LICENSE) 开源。
 
 <div align="center">
 
