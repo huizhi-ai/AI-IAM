@@ -44,15 +44,21 @@ Self-hosted, multi-tenant IAM platform built with **Java 17**, **Spring Boot 3.5
 - [Documentation & Community](#documentation--community)
 - [Contributing](#contributing)
 - [Star History](#star-history)
+- [Contributors](#contributors)
 - [License](#license)
 
 </details>
 
+**AI-IAM is an OAuth 2.0 (authorization code + PKCE) + multi-tenant isolation auth center built for AI agents.** Agents multiply faster than your permission model: sync a DingTalk org, create an AI IAM org, set agent permissions, compose permission bundles freely, manage users and access roles, and issue API keys — all in one place instead of scattering checks across menus, APIs and data.
+
+*One auth center, every agent.*
+
 ## Why AI-IAM?
+
 
 Traditional IAM systems stop at human login (`aud=portal`). When teams connect LLMs, workflow orchestrators, or Model Context Protocol (MCP) tool servers, they often leak broad user sessions or hardcode static shared API keys.
 
-**AI-IAM enforces strict audience isolation and least privilege across human sessions and autonomous AI agents:**
+**AI IAM enforces strict audience isolation and least privilege across human sessions and autonomous AI agents:**
 
 | Capability | Traditional Human IAM | **AI-IAM** |
 | --- | --- | --- |
@@ -63,7 +69,6 @@ Traditional IAM systems stop at human login (`aud=portal`). When teams connect L
 | **MCP Governance** | Application-specific ad-hoc wrappers | Built-in `mcp-gateway` with scope-filtered `tools/list` and tool-call auditing |
 | **Edge Integration** | Manual JWT verification per service | Zero-trust APISIX `forward-auth` (`/api/v1/internal/forward-auth`) out of the box |
 
-It is an oAuth 2.0 (authorization code) and multi-tenant isolation, in one auth center for AI agents. Agents multiply faster than your permission model: sync DingTalk org, create AI IAM orgs, set agent permissions, compose permission bundles freely, manage users and access roles, and issue API keys — all in one place instead of scattering checks across menus, APIs and data. Add an agent, pick a bundle, issue a key; access control stays in one decision point as the roster grows.One auth center, every agent.
 
 ---
 
@@ -277,6 +282,17 @@ Contributions of every size are welcome — bug reports, docs, new connectors, a
 
 ---
 
+## Contributors
+
+<a href="https://github.com/huizhi-ai/AI-IAM/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=huizhi-ai/AI-IAM" alt="AI-IAM contributors" />
+</a>
+
+- **Zhenyu Su** ([@suzhenyu-aj](https://github.com/suzhenyu-aj)) — creator & maintainer
+- Thanks to everyone who has reported issues, opened PRs, or improved the docs — see the full list in [Contributors](https://github.com/huizhi-ai/AI-IAM/graphs/contributors).
+
+---
+
 ## License
 
 Released under the [MIT License](LICENSE).
@@ -290,5 +306,7 @@ Released under the [MIT License](LICENSE).
 **A small AI team in China, focused on vertical AI applications that work for everyone.**
 
 我们是来自中国的 AI 应用小团队——专注让垂直领域 AI 应用发挥作用，普惠每一个人。
+
+Created and maintained by **Zhenyu Su** ([@suzhenyu-aj](https://github.com/suzhenyu-aj)).
 
 </div>
