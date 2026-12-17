@@ -44,17 +44,22 @@
 - [文档与社区资源](#文档与社区资源)
 - [参与贡献](#参与贡献)
 - [Star 历史](#star-历史)
+- [贡献者](#贡献者)
 - [开源协议](#开源协议)
 
 </details>
 
-## 为什么需要 AI-IAM？
+**AI-IAM 是面向 AI 智能体的 OAuth 2.0（授权码 + PKCE）多租户隔离鉴权中心。** 智能体的数量增长总是快过权限模型：在同一个地方完成钉钉组织同步、建立 AI IAM 组织、设置智能体权限、自由组合权限套餐、管理用户与访问角色、签发 API 密钥——不必把校验散落在菜单、接口和数据三处。
+
+*一个鉴权中心，管住所有智能体。*
+
+## 为什么需要 AI IAM？
 
 传统 IAM 只解决了“人登录后台（`aud=portal`）”的问题。一旦企业开始接入大模型网关（LiteLLM / Dify）和 MCP Tool Server，往往会把宽泛的人类会话 Token 直接透传给 AI，或在各处硬编码静态超级 API Key。
 
-**AI-IAM 把“人类的会话平面”和“AI / MCP 执行平面”在密码学和网关层面彻底隔离：**
+**AI IAM 把“人类的会话平面”和“AI / MCP 执行平面”在密码学和网关层面彻底隔离：**
 
-| 能力维度 | 传统人类 IAM | **AI-IAM** |
+| 能力维度 | 传统人类 IAM | **AI IAM** |
 | --- | --- | --- |
 | **Audience 隔离** | 单张 Token 跨后台/接口通用 | 网关强制拦截 `aud=portal` 凭证，必须换票为 `ai` 或 `mcp` |
 | **一等公民 Agent** | 无独立主体，只能混用服务账号 | 租户内独立管理 AI Agent 主体、委托人与 `maxScopes` 权限上限 |
@@ -274,6 +279,17 @@ Streamable HTTP（`2025-03-26`：`POST /mcp`、`GET /mcp`）与 HTTP+SSE（`2024
 
 ---
 
+## 贡献者
+
+<a href="https://github.com/huizhi-ai/AI-IAM/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=huizhi-ai/AI-IAM" alt="AI-IAM 贡献者" />
+</a>
+
+- **苏震宇（Zhenyu Su）**（[@suzhenyu-aj](https://github.com/suzhenyu-aj)）— 项目发起人与维护者
+- 感谢所有提 Issue、提 PR、完善文档的同学，完整名单见 [Contributors](https://github.com/huizhi-ai/AI-IAM/graphs/contributors)。
+
+---
+
 ## 开源协议
 
 基于 [MIT License](LICENSE) 开源。
@@ -286,5 +302,7 @@ Streamable HTTP（`2025-03-26`：`POST /mcp`、`GET /mcp`）与 HTTP+SSE（`2024
 **A small AI team in China, focused on vertical AI applications that work for everyone.**
 
 我们是来自中国的 AI 应用小团队——专注让垂直领域 AI 应用发挥作用，普惠每一个人。
+
+由 **苏震宇**（[@suzhenyu-aj](https://github.com/suzhenyu-aj)）为开源发起人。
 
 </div>
