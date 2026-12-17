@@ -14,6 +14,11 @@ English | [简体中文](README.zh-CN.md)
 [![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F.svg)](pom.xml)
 [![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D.svg)](web/package.json)
 
+[![GitHub Stars](https://img.shields.io/github/stars/huizhi-ai/AI-IAM?style=social)](https://github.com/huizhi-ai/AI-IAM/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/huizhi-ai/AI-IAM?style=social)](https://github.com/huizhi-ai/AI-IAM/forks)
+[![Contributors](https://img.shields.io/github/contributors/huizhi-ai/AI-IAM)](https://github.com/huizhi-ai/AI-IAM/graphs/contributors)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
 Self-hosted, multi-tenant IAM platform built with **Java 17**, **Spring Boot 3.5**, **PostgreSQL + Flyway**, **Vue 3**, **Apache APISIX**, and an auditable **MCP Gateway** (`2025-03-26` Streamable HTTP + `2024-11-05` SSE).
 
 </div>
@@ -23,6 +28,25 @@ Self-hosted, multi-tenant IAM platform built with **Java 17**, **Spring Boot 3.5
 <p align="center">
   <img src="docs/images/overview.png" alt="AI-IAM Admin Console Overview" width="100%" />
 </p>
+
+<details>
+<summary><b>📑 Table of Contents</b></summary>
+
+- [Why AI-IAM?](#why-ai-iam)
+- [Architecture](#architecture)
+- [Core Capabilities](#core-capabilities)
+- [Key Concepts](#key-concepts)
+- [Quick Start](#quick-start)
+- [Roadmap](#roadmap)
+- [Repository Structure](#repository-structure)
+- [Gateway Audiences & Seeded Scopes](#gateway-audiences--seeded-scopes)
+- [FAQ](#faq)
+- [Documentation & Community](#documentation--community)
+- [Contributing](#contributing)
+- [Star History](#star-history)
+- [License](#license)
+
+</details>
 
 ## Why AI-IAM?
 
@@ -77,6 +101,20 @@ flowchart LR
 
 ---
 
+## Key Concepts
+
+New to AI-agent identity? Here is the 60-second vocabulary used throughout this README:
+
+| Term | What it means |
+| --- | --- |
+| **Audience (`aud`)** | The boundary a token is valid for: `portal` = human admin console, `ai` = model / LLM routes, `mcp` = tool gateway. A `portal` token is rejected at the AI & MCP edges. |
+| **Scope** | What a credential is actually allowed to do, e.g. `ai.chat`, `agent.demo.read`. Requested scopes are intersected with live RBAC at exchange time. |
+| **`sk_live_...` key** | A machine credential issued to an AI Agent, locked to a single audience (`ai` or `mcp`), stored only as a SHA-256 hash. |
+| **Token Exchange** | Swap a human `aud=portal` session for a down-scoped `aud=ai` / `aud=mcp` token via `POST /api/v1/auth/token/exchange`. |
+| **Agent principal** | A first-class AI identity with an optional delegating `userId`, so every action is attributable to a real employee. |
+
+---
+
 ## Quick Start
 
 **Prerequisites**: Docker (PostgreSQL 15), Java 17+, Node.js 20+.
@@ -122,18 +160,18 @@ make verify   # Full PostgreSQL 15 + Flyway integration suites (*IT)
 
 ---
 
-## Gateway Audiences & Seeded Scopes
+## Roadmap
 
-[`V1__baseline.sql`](src/main/resources/db/migration/V1__baseline.sql) creates the schema and seeds four minimal gateway scopes across two isolated audiences (app-level menus/roles are intentionally left for your deployment):
+- [x] Multi-tenant RBAC + RS256 JWKS with smooth key rotation
+- [x] First-class AI Agents & single-audience `sk_live_...` keys
+- [x] Auditable MCP Gateway (Streamable HTTP `2025-03-26` + SSE `2024-11-05`)
+- [x] Zero-trust APISIX `forward-auth` edge integration
+- [ ] OIDC social login (Google / GitHub / Microsoft Entra ID)
+- [ ] Policy-as-code for agent scopes (OPA / Cedar)
+- [ ] Helm chart & one-click cloud deployment
+- [ ] Python & TypeScript SDKs for token exchange and agent keys
 
-| Audience | Scope | Type / Tier | Purpose |
-| --- | --- | --- | --- |
-| `ai` | `ai.chat` | `READ` | Model completion routes via APISIX + LiteLLM |
-| `ai` | `ai.workflow.invoke` | `PRIVILEGED` | Headless workflow invocation |
-| `mcp` | `agent.demo.read` | `READ` | Required to call sample `demo.ping` tool on `mcp-gateway` |
-| `mcp` | `agent.demo.propose` | `PROPOSE` | Sample proposal-level MCP scope |
-
-For how humans exchange `aud=portal` tokens for `aud=ai`/`mcp` and how agents authenticate with `sk_live_...`, read [`SKILL.md`](SKILL.md).
+Have a use case we're missing? [Open an issue](https://github.com/huizhi-ai/AI-IAM/issues/new/choose) and tell us about it.
 
 ---
 
@@ -154,13 +192,94 @@ AI-IAM/
 
 ---
 
+## Gateway Audiences & Seeded Scopes
+
+[`V1__baseline.sql`](src/main/resources/db/migration/V1__baseline.sql) creates the schema and seeds four minimal gateway scopes across two isolated audiences (app-level menus/roles are intentionally left for your deployment):
+
+| Audience | Scope | Type / Tier | Purpose |
+| --- | --- | --- | --- |
+| `ai` | `ai.chat` | `READ` | Model completion routes via APISIX + LiteLLM |
+| `ai` | `ai.workflow.invoke` | `PRIVILEGED` | Headless workflow invocation |
+| `mcp` | `agent.demo.read` | `READ` | Required to call sample `demo.ping` tool on `mcp-gateway` |
+| `mcp` | `agent.demo.propose` | `PROPOSE` | Sample proposal-level MCP scope |
+
+For how humans exchange `aud=portal` tokens for `aud=ai`/`mcp` and how agents authenticate with `sk_live_...`, read [`SKILL.md`](SKILL.md).
+
+---
+
+## FAQ
+
+<details>
+<summary><b>Is AI-IAM a replacement for Keycloak / Auth0 / Okta?</b></summary>
+
+It complements them. AI-IAM focuses on the AI / MCP execution plane — agent principals, audience isolation, scoped machine keys, and tool-call auditing — while still providing human SSO and RBAC for the admin plane.
+</details>
+
+<details>
+<summary><b>Do I need Apache APISIX to use it?</b></summary>
+
+No. APISIX is the recommended edge for zero-trust `forward-auth`, but the IAM core, token exchange, and MCP gateway run standalone. You can call `/api/v1/internal/forward-auth` from any gateway.
+</details>
+
+<details>
+<summary><b>How are agent keys stored?</b></summary>
+
+`sk_live_...` keys are shown once at creation and stored only as a SHA-256 hash; each key is bound to a single audience (`ai` or `mcp`).
+</details>
+
+<details>
+<summary><b>Which MCP transports are supported?</b></summary>
+
+Streamable HTTP (`2025-03-26`: `POST /mcp`, `GET /mcp`) and HTTP+SSE (`2024-11-05`: `GET /sse`).
+</details>
+
+<details>
+<summary><b>Does it support Chinese enterprise SSO?</b></summary>
+
+Yes — opt-in DingTalk and Fxiaoke connectors plus scheduled organization-sync jobs.
+</details>
+
+<details>
+<summary><b>Is it production-ready?</b></summary>
+
+The `prod` profile fails closed on weak/missing RS256 keys, missing internal API keys, or wildcard CORS. See [`SECURITY.md`](SECURITY.md). The project is at v0.2.0 — expect fast iteration.
+</details>
+
+---
+
 ## Documentation & Community
 
 - **AI-Native Guides**: [`SKILL.md`](SKILL.md) · [`llms.txt`](llms.txt)
 - **Configuration & Operations**: [`docs/configuration.md`](docs/configuration.md) · [`gateway/README.md`](gateway/README.md) · [`gateway/DEPLOY.md`](gateway/DEPLOY.md)
 - **Security & Releases**: [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md)
-- **License**: Released under the [MIT License](LICENSE).
+- **Community & Support**:
+  - 🐛 Bug reports & feature requests → [Issues](https://github.com/huizhi-ai/AI-IAM/issues) · [templates](https://github.com/huizhi-ai/AI-IAM/issues/new/choose)
+  - 🔐 Security disclosures → see [`SECURITY.md`](SECURITY.md)
+  - ⭐ If AI-IAM saves you time, a star helps others discover it.
 
+---
+
+## Contributing
+
+Contributions of every size are welcome — bug reports, docs, new connectors, and SDKs.
+
+- Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup and PR guidelines.
+- New to the codebase? Start with issues labeled [`good first issue`](https://github.com/huizhi-ai/AI-IAM/labels/good%20first%20issue).
+- CI must pass (`make test` / `make verify`) before a PR is merged.
+
+---
+
+## Star History
+
+<a href="https://star-history.com/#huizhi-ai/AI-IAM&Date">
+  <img src="https://api.star-history.com/svg?repos=huizhi-ai/AI-IAM&type=Date" alt="Star History Chart" width="600" />
+</a>
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
 
 
 <div align="center">
