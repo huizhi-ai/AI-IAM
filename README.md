@@ -39,6 +39,8 @@ Traditional IAM systems stop at human login (`aud=portal`). When teams connect L
 | **MCP Governance** | Application-specific ad-hoc wrappers | Built-in `mcp-gateway` with scope-filtered `tools/list` and tool-call auditing |
 | **Edge Integration** | Manual JWT verification per service | Zero-trust APISIX `forward-auth` (`/api/v1/internal/forward-auth`) out of the box |
 
+It is an oAuth 2.0 (authorization code) and multi-tenant isolation, in one auth center for AI agents. Agents multiply faster than your permission model: sync DingTalk org, create AI IAM orgs, set agent permissions, compose permission bundles freely, manage users and access roles, and issue API keys — all in one place instead of scattering checks across menus, APIs and data. Add an agent, pick a bundle, issue a key; access control stays in one decision point as the roster grows.One auth center, every agent.
+
 ---
 
 ## Architecture
