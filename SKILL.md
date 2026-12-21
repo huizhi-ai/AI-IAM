@@ -49,6 +49,30 @@ Seeded gateway scopes (`V1__baseline.sql`):
 
 ## 3. Token Exchange & MCP Tool Call Flow
 
+### Ask a machine credential what it can do
+
+`sk_live_...` keys are opaque. Do not send `X-Internal-Api-Key` from an agent. Call:
+
+```bash
+curl -fsS http://127.0.0.1:8010/api/v1/auth/credential \
+  -H "Authorization: Bearer ${AGENT_KEY}"
+```
+
+The response contains `active`, `audience`, `scopes`, `tenantId`, `agentCode`, and `expiresAt` for that credential only. A `portal` token returns `active=false` here. On `mcp-gateway`, `tools/list` is already filtered by the caller's scopes and each tool includes `requiredScope`.
+
+### Call MCP with an agent key
+
+```bash
+curl -fsS -X POST http://127.0.0.1:8092/mcp \
+  -H "Authorization: Bearer ${AGENT_KEY}" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list"
+  }'
+```
+
 ### Exchange a human JWT for MCP access
 
 ```bash

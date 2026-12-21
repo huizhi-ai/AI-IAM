@@ -34,6 +34,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 				"/api/v1/auth/login",
 				"/api/v1/auth/account-status",
 				"/api/v1/auth/refresh",
+				"/api/v1/auth/credential",
 				"/api/v1/auth/sso/**",
 				"/api/v1/auth/activation/**",
 				"/api/v1/auth/password-reset/**",

@@ -15,6 +15,7 @@
 - `src/main/java/com/iam/controller/AgentController.java`: Tenant-scoped first-class AI Agent principals (`/api/v1/tenants/{tenantId}/agents`).
 - `src/main/java/com/iam/controller/AgentApiKeyController.java`: Single-audience `sk_live_...` key issuance, scope catalog, and revocation (`/api/v1/tenants/{tenantId}/agent-keys`).
 - `src/main/java/com/iam/controller/InternalForwardAuthController.java`: APISIX `forward-auth` verification endpoint (`/api/v1/internal/forward-auth`) validating JWT or `sk_live_` tokens against `audience` and `scope`.
+- `src/main/java/com/iam/controller/CredentialSelfController.java`: Agent self-check (`GET /api/v1/auth/credential`) for `sk_live_` or `aud=ai|mcp` tokens. Does not accept portal tokens or internal API keys.
 - `mcp-gateway/src/main/java/com/mcpgateway/web/McpController.java`: MCP protocol handler (`initialize`, `ping`, `tools/list`, `tools/call`) with immutable audit trails.
 - `src/main/resources/db/migration/V1__baseline.sql`: Full PostgreSQL schema and seeded gateway scopes (`ai.chat`, `ai.workflow.invoke`, `agent.demo.read`, `agent.demo.propose`).
 - `web/src/router.js`: Route-level lazy loading across all 16 admin console views.
