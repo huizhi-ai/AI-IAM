@@ -56,6 +56,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -854,6 +855,55 @@ class AuthServiceTest {
 		when(userMapper.findById(user.getId())).thenReturn(user);
 
 		assertThat(authService.introspectToken("token").isActive()).isFalse();
+	}
+
+	@Test
+	void introspectToken_reusesLiveStatusCacheButRechecksRevokedJti() {
+		stubActiveIntrospect("token", "jti-cache");
+
+		assertThat(authService.introspectToken("token").isActive()).isTrue();
+		assertThat(authService.introspectToken("token").isActive()).isTrue();
+
+		verify(userMapper, times(1)).findById(user.getId());
+		verify(tenantMapper, times(1)).findById(TestFixtures.TENANT_ID);
+		verify(tenantMembershipMapper, times(1)).findByTenantIdAndUserId(TestFixtures.TENANT_ID, user.getId());
+		verify(revokedJtiMapper, times(2)).findByJti("jti-cache");
+	}
+
+	@Test
+	void introspectToken_inactiveImmediatelyAfterUserInvalidated() {
+		stubActiveIntrospect("token", "jti-invalidate");
+		assertThat(authService.introspectToken("token").isActive()).isTrue();
+
+		user.setStatus("DISABLED");
+		assertThat(authService.introspectToken("token").isActive()).isTrue();
+
+		principalLiveCache.invalidateUser(user.getId());
+		assertThat(authService.introspectToken("token").isActive()).isFalse();
+	}
+
+	private void stubActiveIntrospect(String token, String jti) {
+		Claims claims = io.jsonwebtoken.Jwts.claims()
+				.subject(user.getId().toString())
+				.add("tenantId", TestFixtures.TENANT_ID.toString())
+				.build();
+		when(jwtService.parseAndValidate(token)).thenReturn(claims);
+		when(jwtService.resolveJti(claims)).thenReturn(jti);
+		when(revokedJtiMapper.findByJti(jti)).thenReturn(null);
+		when(jwtService.resolveUserId(claims)).thenReturn(user.getId());
+		when(userMapper.findById(user.getId())).thenReturn(user);
+		when(jwtService.resolveTenantId(claims)).thenReturn(TestFixtures.TENANT_ID);
+		when(tenantMapper.findById(TestFixtures.TENANT_ID)).thenReturn(TestFixtures.tenant());
+		when(tenantMembershipMapper.findByTenantIdAndUserId(TestFixtures.TENANT_ID, user.getId()))
+				.thenReturn(TestFixtures.membership(TestFixtures.TENANT_ID, user.getId()));
+		when(jwtService.resolveApp(claims)).thenReturn("desk");
+		when(jwtService.resolveAudience(claims)).thenReturn("portal");
+		when(jwtService.resolveIssuer(claims)).thenReturn("http://localhost:8010");
+		when(jwtService.resolveRoles(claims)).thenReturn(List.of("admin"));
+		when(jwtService.resolvePermissions(claims)).thenReturn(List.of("desk.room.read"));
+		when(jwtService.resolveDataScope(claims)).thenReturn("TENANT");
+		when(jwtService.resolveOrgUnitIds(claims)).thenReturn(List.of());
+		when(jwtService.resolveExpiresAt(claims)).thenReturn(Instant.now().plusSeconds(3600));
 	}
 
 	@Test

@@ -242,24 +242,33 @@ public class AuthService {
 			return inactive;
 		}
 		UUID userId = jwtService.resolveUserId(claims);
-		User user = userMapper.findById(userId);
-		if (user == null || !"ACTIVE".equals(user.getStatus())) {
+		String userStatus = principalLiveCache.userStatus(userId, () -> {
+			User user = userMapper.findById(userId);
+			return user == null ? null : user.getStatus();
+		});
+		if (!"ACTIVE".equals(userStatus)) {
 			log.warn("introspect inactive: user missing/disabled, userId={}, status={}", userId,
-					user == null ? "null" : user.getStatus());
+					userStatus == null ? "null" : userStatus);
 			return inactive;
 		}
 		UUID tenantId = jwtService.resolveTenantId(claims);
 		if (tenantId != null) {
-			Tenant tenant = tenantMapper.findById(tenantId);
-			if (tenant == null || !"ACTIVE".equals(tenant.getStatus())) {
+			String tenantStatus = principalLiveCache.tenantStatus(tenantId, () -> {
+				Tenant tenant = tenantMapper.findById(tenantId);
+				return tenant == null ? null : tenant.getStatus();
+			});
+			if (!"ACTIVE".equals(tenantStatus)) {
 				log.warn("introspect inactive: tenant missing/disabled, tenantId={}, status={}", tenantId,
-						tenant == null ? "null" : tenant.getStatus());
+						tenantStatus == null ? "null" : tenantStatus);
 				return inactive;
 			}
-			TenantMembership membership = tenantMembershipMapper.findByTenantIdAndUserId(tenantId, userId);
-			if (membership == null || !"ACTIVE".equals(membership.getStatus())) {
+			String membershipStatus = principalLiveCache.membershipStatus(tenantId, userId, () -> {
+				TenantMembership membership = tenantMembershipMapper.findByTenantIdAndUserId(tenantId, userId);
+				return membership == null ? null : membership.getStatus();
+			});
+			if (!"ACTIVE".equals(membershipStatus)) {
 				log.warn("introspect inactive: membership missing/disabled, userId={}, tenantId={}, status={}", userId,
-						tenantId, membership == null ? "null" : membership.getStatus());
+						tenantId, membershipStatus == null ? "null" : membershipStatus);
 				return inactive;
 			}
 		}
@@ -279,7 +288,7 @@ public class AuthService {
 		response.setDataScope(jwtService.resolveDataScope(claims));
 		response.setOrgUnitIds(jwtService.resolveOrgUnitIds(claims));
 		response.setExpiresAt(jwtService.resolveExpiresAt(claims));
-		log.info("introspect active: jti={}, aud={}, app={}, userId={}, tenantId={}", jti,
+		log.debug("introspect active: jti={}, aud={}, app={}, userId={}, tenantId={}", jti,
 				response.getAud(), response.getApp(), userId, tenantId);
 		return response;
 	}
