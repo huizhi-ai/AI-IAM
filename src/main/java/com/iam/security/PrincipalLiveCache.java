@@ -28,6 +28,7 @@ public class PrincipalLiveCache {
 	private final Cache<UUID, String> agentStatus;
 	private final Cache<UUID, Optional<Agent>> agentCache;
 	private final Cache<String, List<Permission>> gatewayScopesCache;
+	private final Cache<String, Boolean> productAccess;
 
 	public PrincipalLiveCache() {
 		this.userStatus = Caffeine.newBuilder().expireAfterWrite(TTL).maximumSize(50_000).build();
@@ -36,6 +37,7 @@ public class PrincipalLiveCache {
 		this.agentStatus = Caffeine.newBuilder().expireAfterWrite(TTL).maximumSize(20_000).build();
 		this.agentCache = Caffeine.newBuilder().expireAfterWrite(TTL).maximumSize(20_000).build();
 		this.gatewayScopesCache = Caffeine.newBuilder().expireAfterWrite(TTL).maximumSize(8).build();
+		this.productAccess = Caffeine.newBuilder().expireAfterWrite(TTL).maximumSize(50_000).build();
 	}
 
 	public String userStatus(UUID userId, Supplier<String> loader) {
@@ -59,6 +61,15 @@ public class PrincipalLiveCache {
 			return null;
 		}
 		return agentCache.get(agentId, id -> Optional.ofNullable(loader.get())).orElse(null);
+	}
+
+	/**
+	 * 密钥验票时的应用开通结果。{@code userId} 为空表示只看租户是否开通该应用。
+	 * 否定结果也缓存，避免已取消的应用在 TTL 内反复打库。
+	 */
+	public boolean productAccess(UUID tenantId, UUID userId, String appCode, Supplier<Boolean> loader) {
+		String key = tenantId + ":" + (userId == null ? "-" : userId) + ":" + appCode;
+		return Boolean.TRUE.equals(productAccess.get(key, k -> Boolean.TRUE.equals(loader.get())));
 	}
 
 	public List<Permission> gatewayScopes(Supplier<List<Permission>> loader) {
