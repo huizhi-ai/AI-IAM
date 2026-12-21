@@ -39,6 +39,8 @@ class AppAdminServiceTest {
 	private PlatformAdminAuthorization authorization;
 	@Mock
 	private AdminAuditService adminAuditService;
+	@Mock
+	private com.iam.security.PrincipalLiveCache principalLiveCache;
 
 	@InjectMocks
 	private AppAdminService appAdminService;
@@ -103,6 +105,7 @@ class AppAdminServiceTest {
 		verify(appMapper).update(captor.capture());
 		assertThat(captor.getValue().getName()).isEqualTo("Updated App");
 		assertThat(captor.getValue().getEnabled()).isFalse();
+		verify(principalLiveCache).invalidateProductAccess(TestFixtures.TENANT_ID, null, "desk");
 	}
 
 	@Test

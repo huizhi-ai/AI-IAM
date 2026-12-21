@@ -10,6 +10,7 @@ import com.iam.mapper.PermissionMapper;
 import com.iam.mapper.TenantMapper;
 import com.iam.domain.Tenant;
 import com.iam.security.PlatformAdminAuthorization;
+import com.iam.security.PrincipalLiveCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class AppAdminService {
 	private final TenantMapper tenantMapper;
 	private final PlatformAdminAuthorization authorization;
 	private final AdminAuditService adminAuditService;
+	private final PrincipalLiveCache principalLiveCache;
 
 	public List<AppResponse> list(UUID tenantId) {
 		authorization.requireTenantAccess(tenantId);
@@ -86,6 +88,7 @@ public class AppAdminService {
 	public AppResponse update(UUID tenantId, UUID id, AppUpdateRequest request) {
 		authorization.requireTenantAccess(tenantId);
 		App app = requireAppInTenant(id, tenantId);
+		String previousCode = app.getCode();
 		Map<String, Object> before = appSnapshot(app);
 		if (StringUtils.hasText(request.getCode())) {
 			String next = request.getCode().trim();
@@ -120,6 +123,10 @@ public class AppAdminService {
 			app.setEnabled(request.getEnabled());
 		}
 		appMapper.update(app);
+		principalLiveCache.invalidateProductAccess(tenantId, null, previousCode);
+		if (app.getCode() != null && !app.getCode().equals(previousCode)) {
+			principalLiveCache.invalidateProductAccess(tenantId, null, app.getCode());
+		}
 		App updated = appMapper.findById(id);
 		adminAuditService.record("apps", id, AdminAuditService.UPDATE, before, appSnapshot(updated));
 		return toResponse(updated);

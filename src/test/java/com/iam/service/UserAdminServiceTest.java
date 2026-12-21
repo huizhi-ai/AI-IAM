@@ -445,6 +445,7 @@ class UserAdminServiceTest {
 		userAdminService.removeApp(TestFixtures.USER_ID, TestFixtures.TENANT_ID, "desk");
 
 		verify(userAppAssignmentMapper).delete(TestFixtures.TENANT_ID, TestFixtures.USER_ID, APP_ID);
+		verify(principalLiveCache).invalidateProductAccess(TestFixtures.TENANT_ID, TestFixtures.USER_ID, "desk");
 	}
 
 	@Test

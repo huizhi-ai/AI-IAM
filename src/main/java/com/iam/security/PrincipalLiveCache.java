@@ -68,7 +68,7 @@ public class PrincipalLiveCache {
 	 * 否定结果也缓存，避免已取消的应用在 TTL 内反复打库。
 	 */
 	public boolean productAccess(UUID tenantId, UUID userId, String appCode, Supplier<Boolean> loader) {
-		String key = tenantId + ":" + (userId == null ? "-" : userId) + ":" + appCode;
+		String key = productAccessKey(tenantId, userId, appCode);
 		return Boolean.TRUE.equals(productAccess.get(key, k -> Boolean.TRUE.equals(loader.get())));
 	}
 
@@ -101,6 +101,27 @@ public class PrincipalLiveCache {
 
 	public void invalidateGatewayScopes() {
 		gatewayScopesCache.invalidateAll();
+	}
+
+	/**
+	 * 应用开通或用户分配变化后立刻丢掉缓存。{@code userId} 为空时清掉该租户下这个应用的全部条目，
+	 * 包括只看租户开通、以及每个代办人的条目。
+	 */
+	public void invalidateProductAccess(UUID tenantId, UUID userId, String appCode) {
+		if (tenantId == null || appCode == null || appCode.isBlank()) {
+			return;
+		}
+		if (userId != null) {
+			productAccess.invalidate(productAccessKey(tenantId, userId, appCode));
+			return;
+		}
+		String prefix = tenantId + ":";
+		String suffix = ":" + appCode;
+		productAccess.asMap().keySet().removeIf(key -> key.startsWith(prefix) && key.endsWith(suffix));
+	}
+
+	private static String productAccessKey(UUID tenantId, UUID userId, String appCode) {
+		return tenantId + ":" + (userId == null ? "-" : userId) + ":" + appCode;
 	}
 
 	private static String wrap(String value) {

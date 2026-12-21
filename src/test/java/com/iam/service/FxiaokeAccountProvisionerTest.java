@@ -72,6 +72,8 @@ class FxiaokeAccountProvisionerTest {
 
 	@Mock
 	private AppDefaultRoles appDefaultRoles;
+	@Mock
+	private com.iam.security.PrincipalLiveCache principalLiveCache;
 
 	@InjectMocks
 	private FxiaokeAccountProvisioner provisioner;

@@ -60,7 +60,8 @@ class FxiaokeAccountProvisionerCreateTest {
 		provisioner = new FxiaokeAccountProvisioner(
 				fxiaokeProperties, federatedIdentityMapper, userMapper, tenantMapper,
 				tenantMembershipMapper, roleMapper, userRoleMapper, appMapper, userAppAssignmentMapper,
-				new AppDefaultRoles(new com.iam.config.IamProperties()));
+				new AppDefaultRoles(new com.iam.config.IamProperties()),
+				new com.iam.security.PrincipalLiveCache());
 	}
 
 	@Test

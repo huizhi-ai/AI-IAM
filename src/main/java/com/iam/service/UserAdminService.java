@@ -345,6 +345,7 @@ public class UserAdminService {
 						"appCode", app.getCode()),
 				null);
 		userAppAssignmentMapper.delete(tenantId, userId, app.getId());
+		principalLiveCache.invalidateProductAccess(tenantId, userId, app.getCode());
 		return enrich(AuthService.toUserResponse(userMapper.findById(userId), loadRoleCodes(userId)), userId);
 	}
 
@@ -384,6 +385,7 @@ public class UserAdminService {
 			assignment.setUserId(userId);
 			assignment.setAppId(app.getId());
 			userAppAssignmentMapper.insert(assignment);
+			principalLiveCache.invalidateProductAccess(tenantId, userId, app.getCode());
 			User target = userMapper.findById(userId);
 			adminAuditService.record("user_app_assignments", userId, AdminAuditService.CREATE, null,
 					AdminAuditService.snapshot(

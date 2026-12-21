@@ -85,6 +85,7 @@ class AppDelegatedAdminServiceTest {
 	@Mock private UserOrgMembershipMapper userOrgMembershipMapper;
 
 	@Mock private AppDefaultRoles appDefaultRoles;
+	@Mock private com.iam.security.PrincipalLiveCache principalLiveCache;
 
 	@InjectMocks
 	private AppDelegatedAdminService service;

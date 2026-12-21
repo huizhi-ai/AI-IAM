@@ -21,6 +21,7 @@ import com.iam.mapper.TenantMembershipMapper;
 import com.iam.mapper.UserAppAssignmentMapper;
 import com.iam.mapper.UserMapper;
 import com.iam.mapper.UserRoleMapper;
+import com.iam.security.PrincipalLiveCache;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -55,6 +56,7 @@ public class FxiaokeAccountProvisioner {
 	private final AppMapper appMapper;
 	private final UserAppAssignmentMapper userAppAssignmentMapper;
 	private final AppDefaultRoles appDefaultRoles;
+	private final PrincipalLiveCache principalLiveCache;
 
 	public FederatedIdentity findByOpenUserId(String openUserId) {
 		return federatedIdentityMapper.findByProviderAndSubject(FxiaokeConstants.PROVIDER, openUserId);
@@ -395,6 +397,7 @@ public class FxiaokeAccountProvisioner {
 			assignment.setUserId(userId);
 			assignment.setAppId(app.getId());
 			userAppAssignmentMapper.insert(assignment);
+			principalLiveCache.invalidateProductAccess(tenantId, userId, appCode);
 			granted.add(appCode);
 			List<String> defaultRoles = grantAppDefaultRoles(tenant, user, app, appCode, openUserId);
 			if (!defaultRoles.isEmpty()) {

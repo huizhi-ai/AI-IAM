@@ -70,4 +70,31 @@ class PrincipalLiveCacheTest {
 		})).isTrue();
 		assertThat(loads.get()).isEqualTo(2);
 	}
+
+	@Test
+	void invalidateProductAccess_clearsTenantAppAndLeavesOtherApps() {
+		PrincipalLiveCache cache = new PrincipalLiveCache();
+		UUID tenantId = UUID.randomUUID();
+		UUID userId = UUID.randomUUID();
+		cache.productAccess(tenantId, null, "notes", () -> true);
+		cache.productAccess(tenantId, userId, "notes", () -> true);
+		cache.productAccess(tenantId, userId, "desk", () -> true);
+
+		cache.invalidateProductAccess(tenantId, null, "notes");
+
+		AtomicInteger loads = new AtomicInteger();
+		cache.productAccess(tenantId, null, "notes", () -> {
+			loads.incrementAndGet();
+			return false;
+		});
+		cache.productAccess(tenantId, userId, "notes", () -> {
+			loads.incrementAndGet();
+			return false;
+		});
+		assertThat(cache.productAccess(tenantId, userId, "desk", () -> {
+			loads.incrementAndGet();
+			return false;
+		})).isTrue();
+		assertThat(loads.get()).isEqualTo(2);
+	}
 }

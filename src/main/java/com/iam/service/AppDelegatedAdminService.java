@@ -26,6 +26,7 @@ import com.iam.mapper.UserExternalIdMapper;
 import com.iam.mapper.UserMapper;
 import com.iam.mapper.UserOrgMembershipMapper;
 import com.iam.mapper.UserRoleMapper;
+import com.iam.security.PrincipalLiveCache;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -118,6 +119,7 @@ public class AppDelegatedAdminService {
 	private final AdminAuditService adminAuditService;
 	private final UserOrgMembershipMapper userOrgMembershipMapper;
 	private final AppDefaultRoles appDefaultRoles;
+	private final PrincipalLiveCache principalLiveCache;
 
 	public List<DelegatedPermissionItem> listPermissions(UUID tenantId, String appCode, UUID operatorUserId) {
 		OperatorContext operator = requireOperator(tenantId, appCode, operatorUserId, "listPermissions", Access.VIEW);
@@ -254,6 +256,7 @@ public class AppDelegatedAdminService {
 			userRoleMapper.delete(tenantId, target.getId(), role.getId());
 		}
 		userAppAssignmentMapper.delete(tenantId, target.getId(), operator.app().getId());
+		principalLiveCache.invalidateProductAccess(tenantId, target.getId(), operator.app().getCode());
 		adminAuditService.record("user_app_assignments", target.getId(), AdminAuditService.DELETE, before,
 				AdminAuditService.snapshot("source", SOURCE, "operatorUserId", operator.user().getId(),
 						"tenantId", operator.tenantId(), "appCode", operator.app().getCode()));
@@ -620,6 +623,7 @@ public class AppDelegatedAdminService {
 		assignment.setAppId(operator.app().getId());
 		assignment.setGrantedAt(OffsetDateTime.now());
 		userAppAssignmentMapper.insert(assignment);
+		principalLiveCache.invalidateProductAccess(operator.tenantId(), target.getId(), operator.app().getCode());
 	}
 
 	private void grantBaselineUserRole(OperatorContext operator, User target) {
