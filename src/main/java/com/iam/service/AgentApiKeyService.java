@@ -459,11 +459,14 @@ public class AgentApiKeyService {
 		return false;
 	}
 
-	/** 验票时再核开通：取消应用后，带该应用码的 SCOPE 立刻失效。workflow.invoke 已签发则不再查管理员身份。 */
+	/**
+	 * 验票时再核开通。应用开通结果走 10 秒缓存；密钥吊销和过期仍每次查库。
+	 * workflow.invoke 已签发则不再查管理员身份。
+	 */
 	private boolean isLiveScope(UUID tenantId, UUID userId, String scope, Permission metadata) {
 		if (metadata != null) {
 			if (StringUtils.hasText(metadata.getAppCode())) {
-				return hasProduct(tenantId, userId, metadata.getAppCode());
+				return liveProduct(tenantId, userId, metadata.getAppCode());
 			}
 			return true;
 		}
@@ -472,9 +475,14 @@ public class AgentApiKeyService {
 		}
 		String appCode = appCodeFromAgentScope(scope);
 		if (appCode != null) {
-			return hasProduct(tenantId, userId, appCode);
+			return liveProduct(tenantId, userId, appCode);
 		}
 		return false;
+	}
+
+	private boolean liveProduct(UUID tenantId, UUID userId, String appCode) {
+		return principalLiveCache.productAccess(tenantId, userId, appCode,
+				() -> hasProduct(tenantId, userId, appCode));
 	}
 
 	private boolean hasProduct(UUID tenantId, UUID userId, String appCode) {

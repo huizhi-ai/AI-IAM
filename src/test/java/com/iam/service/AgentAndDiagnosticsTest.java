@@ -281,9 +281,13 @@ class AgentAndDiagnosticsTest {
 		assertThat(activeResp.getAgentCode()).isEqualTo("notes-bot");
 		assertThat(activeResp.getActorSubject()).isEqualTo("agent:notes-bot");
 
-		// Repeated introspect hits PrincipalLiveCache for agent & gatewayScopes instead of hitting DB every request
+		// Repeated introspect hits PrincipalLiveCache for agent, gatewayScopes, and product access
+		org.mockito.Mockito.clearInvocations(appMapper, userAppAssignmentMapper, permissionMapper);
 		assertThat(svc.introspect(rawKey).isActive()).isTrue();
-		verify(permissionMapper, org.mockito.Mockito.atMostOnce()).findGatewayScopes();
+		verify(permissionMapper, org.mockito.Mockito.never()).findGatewayScopes();
+		verify(appMapper, org.mockito.Mockito.never()).findByTenantIdAndCode(tenantId, "notes");
+		verify(userAppAssignmentMapper, org.mockito.Mockito.never())
+				.findByTenantIdAndUserIdAndAppId(tenantId, userId, notesApp.getId());
 	}
 
 	@Test

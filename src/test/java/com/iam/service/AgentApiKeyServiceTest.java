@@ -150,6 +150,8 @@ class AgentApiKeyServiceTest {
 		assertThat(response.getUserId()).isEqualTo(row.getId());
 		service.introspect(plaintext);
 		verify(agentApiKeyMapper, times(1)).touchLastUsed(any(), any());
+		verify(appMapper, times(1)).findByTenantIdAndCode(TestFixtures.TENANT_ID, "demo");
+		verify(agentApiKeyMapper, times(2)).findByKeyHash(TokenHashes.sha256Hex(plaintext));
 	}
 
 	@Test
