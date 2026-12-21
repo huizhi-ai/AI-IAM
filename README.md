@@ -6,6 +6,11 @@
 
 English | [简体中文](README.zh-CN.md)
 
+<sub>Created & maintained by <b>HuiZhi AI Lab </b> (<a href="https://github.com/huizhi-ai">@HuiZhi AI Lab</a>) 
+
+<sub>OpenSource Initiator by <b>Zhenyu Su</b> (<a href="https://github.com/suzhenyu-aj">@suzhenyu-aj</a>) 
+
+
 [![CI](https://github.com/huizhi-ai/AI-IAM/actions/workflows/ci.yml/badge.svg)](https://github.com/huizhi-ai/AI-IAM/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/huizhi-ai/AI-IAM/actions/workflows/codeql.yml/badge.svg)](https://github.com/huizhi-ai/AI-IAM/actions/workflows/codeql.yml)
 [![Release](https://img.shields.io/github/v/release/huizhi-ai/AI-IAM?display_name=tag)](https://github.com/huizhi-ai/AI-IAM/releases/latest)
