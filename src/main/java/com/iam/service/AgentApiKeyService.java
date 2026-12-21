@@ -87,8 +87,14 @@ public class AgentApiKeyService {
 		authorization.requireTenantAccess(tenantId);
 		tenantService.requireTenant(tenantId);
 		Map<UUID, Agent> agentsById = loadAgentsMap(tenantId);
-		return agentApiKeyMapper.findByTenantId(tenantId).stream()
-				.map(row -> toResponse(row, null, agentsById.get(row.getAgentId()), resolveUserLabel(row.getUserId())))
+		List<AgentApiKey> rows = agentApiKeyMapper.findByTenantId(tenantId);
+		Map<UUID, String> labels = loadUserLabels(rows);
+		return rows.stream()
+				.map(row -> toResponse(
+						row,
+						null,
+						row.getAgentId() == null ? null : agentsById.get(row.getAgentId()),
+						row.getUserId() == null ? null : labels.get(row.getUserId())))
 				.toList();
 	}
 
@@ -522,11 +528,37 @@ public class AgentApiKeyService {
 		return map;
 	}
 
+	private Map<UUID, String> loadUserLabels(List<AgentApiKey> rows) {
+		if (userMapper == null || rows == null || rows.isEmpty()) {
+			return Map.of();
+		}
+		List<UUID> ids = rows.stream()
+				.map(AgentApiKey::getUserId)
+				.filter(id -> id != null)
+				.distinct()
+				.toList();
+		if (ids.isEmpty()) {
+			return Map.of();
+		}
+		List<User> users = userMapper.findByIds(ids);
+		if (users == null || users.isEmpty()) {
+			return Map.of();
+		}
+		Map<UUID, String> labels = new HashMap<>();
+		for (User user : users) {
+			labels.put(user.getId(), userLabel(user));
+		}
+		return labels;
+	}
+
 	private String resolveUserLabel(UUID userId) {
 		if (userId == null || userMapper == null) {
 			return null;
 		}
-		User user = userMapper.findById(userId);
+		return userLabel(userMapper.findById(userId));
+	}
+
+	private static String userLabel(User user) {
 		if (user == null) {
 			return null;
 		}

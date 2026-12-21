@@ -9,6 +9,15 @@
 		WHERE id = #{id}
 	</select>
 
+	<select id="findByIds" resultType="com.iam.domain.User">
+		SELECT id, username, display_name, email, phone, status, user_type, created_at, updated_at
+		FROM users
+		WHERE id IN
+		<foreach collection="ids" item="id" open="(" separator="," close=")">
+			#{id}
+		</foreach>
+	</select>
+
 	<select id="findByUsername" resultType="com.iam.domain.User">
 		SELECT id, username, display_name, email, phone, status, user_type, created_at, updated_at
 		FROM users

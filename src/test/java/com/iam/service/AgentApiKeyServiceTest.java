@@ -136,6 +136,24 @@ class AgentApiKeyServiceTest {
 	}
 
 	@Test
+	void list_loadsUserLabelsInOneQuery() {
+		AgentApiKey first = storedKey(AgentApiKeyService.PREFIX + "one");
+		first.setUserId(TestFixtures.USER_ID);
+		AgentApiKey second = storedKey(AgentApiKeyService.PREFIX + "two");
+		second.setUserId(TestFixtures.USER_ID);
+		when(tenantService.requireTenant(TestFixtures.TENANT_ID)).thenReturn(TestFixtures.tenant());
+		when(agentApiKeyMapper.findByTenantId(TestFixtures.TENANT_ID)).thenReturn(List.of(first, second));
+		when(userMapper.findByIds(List.of(TestFixtures.USER_ID))).thenReturn(List.of(TestFixtures.activeUser()));
+
+		var rows = service.list(TestFixtures.TENANT_ID);
+
+		assertThat(rows).hasSize(2);
+		assertThat(rows.get(0).getUserDisplayName()).isEqualTo("Test User");
+		verify(userMapper, times(1)).findByIds(List.of(TestFixtures.USER_ID));
+		verify(userMapper, org.mockito.Mockito.never()).findById(TestFixtures.USER_ID);
+	}
+
+	@Test
 	void introspect_activeWhenTenantAndKeyValid() {
 		String plaintext = AgentApiKeyService.PREFIX + "testkey";
 		AgentApiKey row = storedKey(plaintext);
