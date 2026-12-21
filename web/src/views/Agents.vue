@@ -86,7 +86,16 @@
         </el-form-item>
         <div class="two-col">
           <el-form-item :label="tx('人类责任人 (Owner)', 'Human owner')">
-            <el-select v-model="form.ownerUserId" filterable clearable style="width: 100%" :placeholder="tx('默认当前操作人', 'Defaults to current user')">
+            <el-select
+              v-model="form.ownerUserId"
+              filterable
+              remote
+              clearable
+              :remote-method="searchUsers"
+              :loading="userSearchLoading"
+              style="width: 100%"
+              :placeholder="tx('默认当前操作人', 'Defaults to current user')"
+            >
               <el-option v-for="u in users" :key="u.id" :label="userLabel(u)" :value="u.id" />
             </el-select>
           </el-form-item>
@@ -101,6 +110,9 @@
           <el-select
             v-model="form.actingUserId"
             filterable
+            remote
+            :remote-method="searchUsers"
+            :loading="userSearchLoading"
             :clearable="form.delegationMode !== 'ON_BEHALF_OF'"
             :disabled="form.delegationMode === 'AUTONOMOUS'"
             style="width: 100%"
@@ -139,15 +151,15 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '../api'
 import { useTenantScope } from '../composables/useTenantScope'
+import { useTenantUserSearch } from '../composables/useTenantUserSearch'
 import { tx } from '../i18n'
 import { filterByQuery } from '../omnisearch'
 import { pageQuery } from '../pageQuery'
-import { fetchAllPages } from '../utils/fetchAllPages'
 
 const router = useRouter()
 const { tenants, tenantId, initTenants, rememberTenant } = useTenantScope()
 const rows = ref([])
-const users = ref([])
+const { users, userSearchLoading, searchUsers, ensureUsers } = useTenantUserSearch(tenantId)
 const scopeCatalog = ref([])
 const loading = ref(false)
 const dialogVisible = ref(false)
@@ -179,13 +191,12 @@ async function load() {
   rememberTenant()
   loading.value = true
   try {
-    const [agentList, userPage, catalog] = await Promise.all([
+    const [agentList, catalog] = await Promise.all([
       api(`/api/v1/tenants/${tenantId.value}/agents`),
-      fetchAllPages((page) => api(`/api/v1/users?tenantId=${tenantId.value}&page=${page}&size=200`)).catch(() => ({ items: [] })),
-      api(`/api/v1/tenants/${tenantId.value}/agent-keys/scope-catalog`).catch(() => [])
+      api(`/api/v1/tenants/${tenantId.value}/agent-keys/scope-catalog`).catch(() => []),
+      searchUsers('')
     ])
     rows.value = agentList || []
-    users.value = (userPage.items || []).filter((u) => u.status === 'ACTIVE')
     scopeCatalog.value = catalog || []
   } catch (e) {
     ElMessage.error(e.message)
@@ -204,8 +215,9 @@ function onModeChange(mode) {
   }
 }
 
-function openCreate() {
+async function openCreate() {
   editingId.value = null
+  await searchUsers('')
   form.value = {
     code: '',
     name: '',
@@ -219,8 +231,9 @@ function openCreate() {
   dialogVisible.value = true
 }
 
-function openEdit(row) {
+async function openEdit(row) {
   editingId.value = row.id
+  await ensureUsers([row.ownerUserId, row.actingUserId])
   form.value = {
     code: row.code,
     name: row.name,

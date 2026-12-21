@@ -88,7 +88,17 @@
         </div>
 
         <el-form-item :label="tx('代办员工', 'Acting employee')">
-          <el-select v-model="form.userId" filterable clearable style="width:100%" :placeholder="tx('选择当前租户的活跃员工', 'Select an active tenant member')" @change="refreshScopeCatalog">
+          <el-select
+            v-model="form.userId"
+            filterable
+            remote
+            clearable
+            :remote-method="searchUsers"
+            :loading="userSearchLoading"
+            style="width:100%"
+            :placeholder="tx('选择当前租户的活跃员工', 'Select an active tenant member')"
+            @change="refreshScopeCatalog"
+          >
             <el-option v-for="u in users" :key="u.id" :label="userLabel(u)" :value="u.id" />
           </el-select>
         </el-form-item>
@@ -198,10 +208,10 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '../api'
 import { adminCaps } from '../authCaps'
 import { useTenantScope } from '../composables/useTenantScope'
+import { useTenantUserSearch } from '../composables/useTenantUserSearch'
 import { lang, tx } from '../i18n'
 import { filterByQuery } from '../omnisearch'
 import { pageQuery } from '../pageQuery'
-import { fetchAllPages } from '../utils/fetchAllPages'
 
 const route = useRoute()
 const router = useRouter()
@@ -209,7 +219,7 @@ const { tenants, tenantId, initTenants, rememberTenant } = useTenantScope()
 
 const rows = ref([])
 const agents = ref([])
-const users = ref([])
+const { users, userSearchLoading, searchUsers } = useTenantUserSearch(tenantId)
 const scopeCatalog = ref([])
 const loading = ref(false)
 const catalogLoading = ref(false)
@@ -258,14 +268,13 @@ async function load() {
   rememberTenant()
   loading.value = true
   try {
-    const [keyList, agentList, userPage] = await Promise.all([
+    const [keyList, agentList] = await Promise.all([
       api(`/api/v1/tenants/${tenantId.value}/agent-keys`),
       api(`/api/v1/tenants/${tenantId.value}/agents`).catch(() => []),
-      fetchAllPages((page) => api(`/api/v1/users?tenantId=${tenantId.value}&page=${page}&size=200`)).catch(() => ({ items: [] }))
+      searchUsers('')
     ])
     rows.value = keyList || []
     agents.value = agentList || []
-    users.value = (userPage.items || []).filter((u) => u.status === 'ACTIVE')
   } catch (e) {
     ElMessage.error(e.message)
   } finally {
@@ -302,11 +311,13 @@ function onAgentChange(agentId) {
   refreshScopeCatalog()
 }
 
-function openCreate(presetAgentId = '') {
-  form.value = { name: '', audience: 'mcp', agentId: presetAgentId || '', userId: '', expiresAt: null }
+async function openCreate(presetAgentId = '') {
+  const preset = typeof presetAgentId === 'string' ? presetAgentId : ''
+  await searchUsers('')
+  form.value = { name: '', audience: 'mcp', agentId: preset, userId: '', expiresAt: null }
   selectedScopes.value = []
   expiryPreset.value = '90d'
-  if (presetAgentId) onAgentChange(presetAgentId)
+  if (preset) onAgentChange(preset)
   else refreshScopeCatalog()
   dialogVisible.value = true
 }

@@ -19,7 +19,17 @@
         <el-select v-model="agentId" filterable clearable style="width: 220px" :placeholder="tx('选择智能体（可选）', 'Agent (optional)')" @change="runDiagnosis">
           <el-option v-for="a in agents" :key="a.id" :label="`${a.name} (${a.code})`" :value="a.id" />
         </el-select>
-        <el-select v-model="userId" filterable clearable style="width: 240px" :placeholder="tx('选择代办员工（可选）', 'Acting user (optional)')" @change="runDiagnosis">
+        <el-select
+          v-model="userId"
+          filterable
+          remote
+          clearable
+          :remote-method="searchUsers"
+          :loading="userSearchLoading"
+          style="width: 240px"
+          :placeholder="tx('选择代办员工（可选）', 'Acting user (optional)')"
+          @change="runDiagnosis"
+        >
           <el-option v-for="u in users" :key="u.id" :label="userLabel(u)" :value="u.id" />
         </el-select>
         <el-button type="primary" :loading="loading" @click="runDiagnosis">{{ tx('立即诊断', 'Run check') }}</el-button>
@@ -73,8 +83,8 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { api } from '../api'
 import { useTenantScope } from '../composables/useTenantScope'
+import { useTenantUserSearch } from '../composables/useTenantUserSearch'
 import { tx } from '../i18n'
-import { fetchAllPages } from '../utils/fetchAllPages'
 
 const route = useRoute()
 const { tenants, tenantId, initTenants, rememberTenant } = useTenantScope()
@@ -82,7 +92,7 @@ const audience = ref('mcp')
 const agentId = ref('')
 const userId = ref('')
 const agents = ref([])
-const users = ref([])
+const { users, userSearchLoading, searchUsers, ensureUsers } = useTenantUserSearch(tenantId)
 const loading = ref(false)
 const report = ref(null)
 
@@ -94,12 +104,12 @@ function userLabel(u) {
 async function loadOptions() {
   if (!tenantId.value) return
   rememberTenant()
-  const [a, u] = await Promise.all([
+  const [a] = await Promise.all([
     api(`/api/v1/tenants/${tenantId.value}/agents`).catch(() => []),
-    fetchAllPages((page) => api(`/api/v1/users?tenantId=${tenantId.value}&page=${page}&size=200`)).catch(() => ({ items: [] }))
+    searchUsers('')
   ])
   agents.value = a || []
-  users.value = u.items || []
+  if (userId.value) await ensureUsers([userId.value])
 }
 
 async function runDiagnosis() {
