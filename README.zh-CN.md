@@ -6,6 +6,10 @@
 
 [English](README.md) | 简体中文
 
+<sub>由 <b>汇智 AI 实验室</b>（<a href="https://github.com/huizhi-ai">@HuiZhi AI Lab</a>）创建并维护
+
+<sub>由 <b>苏震宇</b>（<a href="https://github.com/suzhenyu-aj">@suzhenyu-aj</a>）开源发起
+
 [![CI](https://github.com/huizhi-ai/AI-IAM/actions/workflows/ci.yml/badge.svg)](https://github.com/huizhi-ai/AI-IAM/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/huizhi-ai/AI-IAM/actions/workflows/codeql.yml/badge.svg)](https://github.com/huizhi-ai/AI-IAM/actions/workflows/codeql.yml)
 [![Release](https://img.shields.io/github/v/release/huizhi-ai/AI-IAM?display_name=tag)](https://github.com/huizhi-ai/AI-IAM/releases/latest)
